@@ -25,6 +25,14 @@
 - **用什么模型**：优先读 `$DSH_HOME/diary-lens/llm.json`（OpenAI 兼容接口，如免费云端 `GLM-4.5-Flash`，`{"baseUrl":"…/v1","apiKey":"…","model":"GLM-4.5-Flash","thinking":"off"}`）；写成 `{"mode":"dsh"}` 或删除该文件时，改用 dsh 里配置的默认模型；都不可用则回退规则草稿（`source: "rule"`，来源徽标会标出来）。
 - 重新生成会覆盖旧版本，除非你先手动改过（`edited: true`）——这时会先让你确认。提示词、红线与固定问题见 [`docs/PERSONA_PROMPTS.md`](docs/PERSONA_PROMPTS.md)。
 
+### 回忆与聊天记录（`interviews/` 与 `chat/`，三种输入方式）
+
+除日记之外，记忆还可以从另外两个入口长出来，落盘后和日记一起参与抽取（不整体重跑也不丢）：
+
+- **口述回忆（引导提问）**：三个入口——顶部「回忆一下」/ 「回忆」页（选话题：高中晚自习、搬过的城市、最近一次吵架、本科宿舍、第一份实习、自己写一个）；人物抽屉「补一段回忆」；人物页「新建人物」→ 写姓名与关系 → 顺手记一件 TA 的小事。规则是**一次只问一个问题**、最多 5 问、每题都可跳过、可中途「先到这里」结束；固定话题 + 关键词追问，离线可用。存档为 `interviews/YYYY-MM-DD-<topic>.md`（front matter：`date` / `source: recall` / `topic` / `people`）；从人物发起的回忆存完后会弹出一条可改可撤的「记到时间线」建议。
+- **历史聊天记录**：在「回忆」页点「导入聊天记录」，支持微信 / QQ 风格 txt（`时间 说话人` + 内容、`时间 说话人: 内容`、`说话人 时间`）、带表头的 csv（`time/speaker/text`、`CreateTime/StrTalker/StrContent` 等）以及消息数组 json。只在浏览器本机读取文本并交给本地 host，归一成带时间、说话人、内容的对话，写成 `chat/YYYY-MM-DD-<title>.md`（`source: chat`、`messages`、`range`），并报告匹配到的已有人物。
+- 「回忆」页列出所有回忆与聊天来源，可展开长聊天、点人物打开抽屉、对回忆「记到时间线」；点「撤掉」会把文件移到 `interviews/.trash/` 或 `chat/.trash/`（不硬删），随后重新扫描。
+
 ## 安装
 
 ### 1) DeepSeek Harness（首推）
@@ -56,14 +64,15 @@ dsh plugin --profile web add dsh-diary-lens
 | 人物 | 每个角色一张**可编辑**卡片，只放真正有意义的东西：关系、一句话（TA 是谁）、我对 TA 的印象（标签 + 2–4 句）、基本信息（性别/年龄/学校/城市/认识于/怎么认识…）、我们之间、一起经历的事（一句话事件）；不展示提及次数、覆盖篇数、活跃期、关系链与原文堆砌；原文折叠在「出处」里 |
 | 关系图谱 | 以「我」为中心的力导向图；可拖拽节点、滚轮缩放、按关系类别显隐；点节点看详情 |
 | 时间线 | 只记大事：迁徙（深圳→北京→河北）、里程碑（转正答辩/论文中稿/转正/奖学金/结束实习）、吵架与和好（带一句原因）、关系变化、重要决定；按月分组，可按类型筛选/搜索/正倒序；每条可点铅笔编辑，或点「记一件大事」补记一条（时间可写单个年月或 `2026.06..2026.08` 时段，可关联人物） |
+| 回忆 | 口述回忆与导入的聊天记录：按时间倒序列出，回忆显示「问 / 答」，聊天按时间 + 说话人逐条显示（默认 10 条，可展开）；可「记到时间线」「撤掉」；顶部可「回忆一下」「导入聊天记录」 |
 | 画像 | 「我的画像」：可读的自我叙述（模型或规则草稿）、值得想一想的问题、做决定时可以对照的几条，可生成 / 改一改 / 手写；下方折叠保留 10 节规则底稿（带原文出处） |
 | 待确认 | 规则引擎的待处理项，可点「已确认 / 忽略」；标记只写入 `$DSH_HOME/diary-lens/reviews.json`，不改日记与配置 |
 
-首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/profile`、`#diary-lens/review`，以及直达某个人物 `#diary-lens/people/p5`（加 `/edit` 直接进入编辑）。
+首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/memories`、`#diary-lens/profile`、`#diary-lens/review`，以及直达某个人物 `#diary-lens/people/p5`（加 `/edit` 直接进入编辑）。
 
-**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）；时间线每条可编辑或隐藏，也能新增自己的大事（标题 / 类型 / 时段 / 原因 / 人物）。改写保存在 `<日记目录>/lens-edits.json`（`people` / `timeline` / `timelineNew`）；画像与补充回答保存在 `<日记目录>/lens-personas.json`。两个文件都跟记忆一起迁移；重新运行规则抽取不会覆盖它们。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
+**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）；时间线每条可编辑或隐藏，也能新增自己的大事（标题 / 类型 / 时段 / 原因 / 人物）；「新建人物」写入 `peopleNew`。改写保存在 `<日记目录>/lens-edits.json`（`people` / `timeline` / `timelineNew` / `peopleNew`）；画像与补充回答保存在 `<日记目录>/lens-personas.json`；口述回忆与聊天记录分别保存在 `<日记目录>/interviews/` 与 `chat/`。这些文件都跟记忆一起迁移；重新运行规则抽取不会覆盖前两者。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
 
-面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review / edit / timelineEdit / personaGenerate / personaSave`）读取与写回数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
+面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review / edit / timelineEdit / personaGenerate / personaSave / recallNext / recallSave / chatImport / sourceArchive`）读取与写回数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
 
 ### 2) 其他 Agent（Claude Code / WorkBuddy / Codex 等）
 
@@ -98,7 +107,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 ```bash
 npm run demo          # → demo/output-rules/
 npm run verify:demo   # 校验（引文逐字核对）
-npm test              # 21 个测试，全部离线（模型调用用假 caller，不发网络请求）
+npm test              # 30 个测试，全部离线（模型调用用假 caller，不发网络请求）
 ```
 
 ## 输出示例（节选）
@@ -140,6 +149,8 @@ dsh-diary-lens/
 │   ├── lexicons.js       # 中文词表与理论透镜词集
 │   ├── ui-data.js        # host 数据层：快照、编辑、画像、remote 服务
 │   ├── personas.js       # 画像：读写、规则底稿、提示词、红线检查
+│   ├── recall.js         # 口述回忆：固定话题 + 关键词追问、写 interviews/、移到 .trash
+│   ├── chat.js           # 聊天记录：txt / csv / json 解析、写 chat/
 │   ├── llm.js            # 模型通道：OpenAI 兼容（llm.json）或 dsh 默认模型
 │   ├── client.js         # Web 面板（ModuleLoader 单文件 React）
 │   ├── cli.js            # node lib/cli.js init|run|verify|compare
@@ -150,11 +161,11 @@ dsh-diary-lens/
 │   ├── PERSONA_PROMPTS.md # 画像提示词、补充问题与红线
 │   └── VISION.md         # Reconstruct Your Life 概念与介绍页文案
 ├── demo/                 # 虚构合成日记（4 篇）+ 配置，供演示与测试
-└── test/                 # node --test（core / edits / personas / plugin）
+└── test/                 # node --test（core / edits / personas / recall / chat / plugin）
 ```
 
 ## 隐私与边界
 
-- 日记是高度敏感的个人资料：工具**只读**输入目录，输出写到由你指定的位置；请勿把真实日记或输出提交到公开仓库 / issue。
+- 日记是高度敏感的个人资料：规则抽取**只读**原始日记，输出写到由你指定的位置；口述回忆与导入的聊天记录只写在你自己的日记目录（`interviews/`、`chat/`），聊天文本只在浏览器与本地 host 之间传递、不联网上传；请勿把真实日记、回忆或输出提交到公开仓库 / issue。
 - 本工具是"自我整理"的机器草稿，不是心理评估，不含诊断、评分或人生建议；发现高危表达时只写一句"建议留意，需本人确认"。
 - MIT License。

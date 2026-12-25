@@ -1,7 +1,7 @@
 # AGENTS.md · dsh-diary-lens 开发指引
 
 > 给任何接手这个仓库的会话（人或 AI）。**先读完这一页，再动手。**
-> 最后更新：2026-12-25 23:40 ｜ 版本 0.2.0（未发版；最新提交见 git log）
+> 最后更新：2026-12-25 23:55 ｜ 版本 0.2.0（未发版；最新提交见 git log）
 
 ---
 
@@ -35,14 +35,14 @@
 ### 1.1 数据流
 
 ```
-diary/*.md ──┐
-chat/*       ─┼─→ sources ─→ 规则引擎 core.js ─→ outDir/{profile.md, relationships.json, timeline.jsonl, open_questions.md}
-口述回忆 ────┘                                        │
-                                                     ├─→ ui-data.buildSnapshot()（合并用户编辑/画像/偏好）
-lens-edits.json（用户编辑）───────────────────────────┤          │
-lens-personas.json（画像）────────────────────────────┘          ▼
-                                                    client.js（侧栏「日记透镜」→ shell.overlay 五个标签页）
-lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,configure,review,edit,…}
+raw/*.md（日记）──┐
+interviews/*.md ─┼─→ loadDiary ─→ 规则引擎 core.js ─→ outDir/{profile.md, relationships.json, timeline.jsonl, open_questions.md}
+chat/*.md ───────┘                                       │
+（聊天/口述写入后自动重跑）                                  ├─→ ui-data.buildSnapshot()（合并 edits / personas / sources）
+lens-edits.json（用户编辑，含 people / timeline / peopleNew）─┤          │
+lens-personas.json（画像）────────────────────────────────┘          ▼
+                                                    client.js（侧栏「日记透镜」→ shell.overlay 六个标签页：人物/图谱/时间线/回忆/画像/待确认）
+lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,configure,review,edit,timelineEdit,personaGenerate,personaSave,recallNext,recallSave,chatImport,sourceArchive}
 ```
 
 ### 1.2 文件职责
@@ -51,14 +51,16 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 |---|---|---|
 | `lib/core.js` | 规则引擎：`loadDiary` / `buildRelationships` / `buildTimeline` / `buildProfile` / `runLens` / `verifyOutput` / `compareOutputs` | 纯函数、零依赖；`runLens` 只写 outDir，**不许碰用户编辑** |
 | `lib/lexicons.js` | 词表（情绪/冲突/决定/透镜词…） | 改词表跑 `npm test` |
-| `lib/ui-data.js` | 纯 Node 数据层：state、reviews、**edits**、personas、`buildSnapshot`、`DiaryLensService`（含 `personaGenerate/personaSave`） | 不 import dsh；可单测、可被其他 host 复用 |
+| `lib/ui-data.js` | 纯 Node 数据层：state、reviews、**edits**、personas、sources、`buildSnapshot`、`DiaryLensService`（含 persona / recall / chat / archive 方法） | 不 import dsh；可单测、可被其他 host 复用 |
+| `lib/recall.js` | 口述回忆：固定话题 + 关键词追问（≤5 轮）、写 `interviews/`、`archiveSource` 移到 `.trash/` | 不调网络；`recallNext` 纯函数可单测 |
+| `lib/chat.js` | 聊天记录：txt / csv / json 解析、写 `chat/` | 只读本机传入文本/路径；不联网 |
 | `lib/personas.js` | 画像：`lens-personas.json` 读写、规则底稿、提示词、红线检查、用户编辑清洗 | 不调网络；模型输出必须过 `validateSelfModel/validatePersonModel` |
 | `lib/llm.js` | 模型通道：OpenAI 兼容（`$DSH_HOME/diary-lens/llm.json`）或 dsh 默认模型（`makeDshCaller`） | 密钥只在本机读，不进快照/日志/仓库 |
 | `lib/index.js` | host 面：`Config`、3 个 tool、typert remote 注册、注入模型 caller | service 必须带 `typertRemote`；`setLlmCaller` 只在这里调 |
-| `lib/client.js` | Web 面板：ModuleLoader 单文件 React，**无 JSX、无打包**，~2250 行 | 单文件是契约，见 §1.3 |
+| `lib/client.js` | Web 面板：ModuleLoader 单文件 React，**无 JSX、无打包**，~2850 行 | 单文件是契约，见 §1.3 |
 | `lib/cli.js` | `run / verify / compare / init` | |
 | `docs/` | `SCHEMA.md`、`LENSES.md`（理论透镜）、`VISION.md`（概念文案） | |
-| `test/` | `node --test`，当前 21 个（`core` / `edits` / `personas` / `plugin`） | 每加一个功能至少一条测试 |
+| `test/` | `node --test`，当前 30 个（`core` / `edits` / `personas` / `recall` / `chat` / `plugin`） | 每加一个功能至少一条测试 |
 
 ### 1.3 dsh 契约（踩过的坑，别重踩）
 
@@ -268,7 +270,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 | **P1 ✅** | R2 去横幅；R1 edits 层：host `edit` RPC + `lens-edits.json` + 卡片 v2（按 §2.5）+ 抽屉/图谱编辑 + 深链 | 15/15 测试；卡片/图谱/抽屉/编辑模式截图 |
 | **P2 ✅** | R3 时间线大事化：只抽 `move / milestone / conflict / decision / relationship / other`，带 `title / period / major / why`；情绪/反思/日常不再抽取；真实日记 17 条；界面重做（类型筛选、时段/月份、编辑弹窗、「记一件大事」、自记/改过标记）；host `timelineEdit` + `lens-edits.json` 的 `timeline/timelineNew` | 真实日记 17 条（≤30），全部可一眼读懂；verify 0 错误 0 警告 |
 | **P3 ✅** | R4 我的画像叙述化 + 他者画像 + 引导问题（可选模型）；`personas.js` / `llm.js` / `personaGenerate` / `personaSave`；画像页与抽屉重做 | 21/21 测试；我的画像模型生成 6 节 + 5 问 + 4 对照；TA 的画像向导 3 问后生成并显示在卡片/抽屉；模型失败回退规则稿（测试覆盖） |
-| **P4** | R6 聊天导入 + 口述回忆引导 + 新人物卡流程 | 3–5 轮走通并落盘 |
+| **P4 ✅** | R6 三种输入补齐：`recall.js` 固定话题（5 个 + 自写）+ 关键词追问、一次一问 ≤5 轮、跳过/先到这里；`chat.js` 解析 txt/csv/json；remote `recallNext/recallSave/chatImport/sourceArchive`；入口 A 顶栏「回忆一下」、B 抽屉「补一段回忆」、C「新建人物」→ 记一件小事（`peopleNew`）；「回忆」页来源卡片、记到时间线、撤掉到 `.trash` | 30/30 测试；临时演示库 CDP 走通：新建人物→5 轮问答→存访谈→弹「记到时间线」预填→存→聊天导入 3 条→回忆页/抽屉可见；真实库未写入任何演示内容 |
 | **P5** | R5 介绍页 / README 定稿、清理、推 GitHub | 用户给仓库名后 |
 
 ---
@@ -283,10 +285,11 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 
 ---
 
-## 8. 已知现状（2026-12-25 23:40）
+## 8. 已知现状（2026-12-25 23:55）
 
-- 版本 0.2.0（未升版本号）；`node --test` 21/21（`core` 时间线大事 + `edits` 编辑层 + `personas` 画像 + 前端禁用词/契约断言）。
-- 真实记忆库尚未写入任何 `lens-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）；已写入 `lens-personas.json`：我的画像（模型 `paratera / GLM-4.5-Flash`，6 节 + 5 问 + 4 对照）+ 1 份他者画像（p1）。
+- 版本 0.2.0（未升版本号）；`node --test` 30/30（`core` 时间线大事 + `edits` 编辑层 + `personas` 画像 + `recall` 回忆 + `chat` 聊天 + 前端禁用词/契约断言）。
+- 真实记忆库尚未写入任何 `lens-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）；没有 `interviews/`、`chat/`；已写入 `lens-personas.json`：我的画像（模型 `paratera / GLM-4.5-Flash`，6 节 + 5 问 + 4 对照）+ 1 份他者画像（p1）。
+- P4 已落地（见 §6）：界面流程在临时演示库（`%TEMP%/dl8demo`，demo 副本）用 CDP 验证，真实库保持 18 篇 / 15 人 / 17 件大事 / sources 0；截图 `DSH-Memory/40_日记/界面截图_20261225/20–27`。
 - 模型通道：本机 `$DSH_HOME/diary-lens/llm.json` 指向 Paratera `GLM-4.5-Flash`（`thinking: "off"`，单次约 60–90 秒）；`{"mode":"dsh"}` 或删文件则走 dsh 默认模型；都没有则规则稿。
 - 真实日记：18 篇 / 54,753 字；15 人 / 25 边 / **17 件大事**（迁徙 3、里程碑 6、冲突 8）/ 42 条规则画像 / 19 待确认 / 100 条引文核对通过。
 - 金标准：只收到 4 条关系确认（3 个名字更正、1 个普通人物保留）；问卷 `DSH-Memory/40_日记/金标准采集问卷_20261225.md`，模板 `金标准回答模板_20261225.json`。

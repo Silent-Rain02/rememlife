@@ -14,6 +14,23 @@
   run_meta.md
 ```
 
+### 输入来源：`<diaryDir>`（`loadDiary` 扫描顺序）
+
+```
+<diaryDir>/
+  raw/*.md | *.txt          原始日记（可配 manifest.json）
+  interviews/*.md           口述回忆（source: recall）
+  chat/*.md                 导入的聊天记录（source: chat）
+  lens-edits.json           用户编辑（不进 output-rules）
+  lens-personas.json        画像
+  diary-lens.config.json    已确认人物/关系配置
+```
+
+- 三处都是可选目录，按上表顺序读入，`evidence.file` 分别是 `raw/…`、`interviews/…`、`chat/…`；没有 `raw/` 时退回平铺目录。
+- 新式笔记可带最小 YAML front matter（`---` 开头）：`key: value` 或 `key: [a, b]`；解析后从正文剥离，不参与抽取/引文核对，`date` 优先作为笔记日期。
+- 口述回忆笔记格式：`interviews/YYYY-MM-DD-<slug>.md`，front matter `date / source: recall / topic / people`；正文 `# 回忆 · <topic>` + `> 日期 [· 与 人名]` + 若干 `**问：…**` / `答：…`。每题答案 ≤ 600 字，最多 5 问。
+- 聊天笔记格式：`chat/YYYY-MM-DD-<slug>.md`，front matter `date / source: chat / messages / range`；正文 `# 聊天记录 · <标题>` + 每行 `YYYY-MM-DD HH:mm 说话人：内容`（无时间的行省略时间）。支持 txt（`时间 说话人` 换行内容 / `时间 说话人: 内容` / `说话人 时间` / `说话人：内容`）、csv（`time/speaker/text` 或 `CreateTime/StrTalker/StrContent` 等表头）、json（消息数组或 `{messages|data|list|records}`）。
+
 ## relationships.json
 
 ```json
@@ -190,6 +207,15 @@
 
 写入入口：Web 面板编辑 → typert remote `diaryLens.edit({ id, patch })` → `savePersonEdit()`（`lib/ui-data.js`）。返回 `{ ok, id, person, snapshot }`，失败 `{ ok: false, message }`。
 
+`peopleNew` 存用户「新建人物」建出的卡片（规则引擎不认识的人物）：
+
+```json
+{ "id": "uabc123", "name": "许知远", "relation": "friend", "createdAt": "…", "updatedAt": "…", "source": "user" }
+```
+
+- `edit({ create: { name, relation } })` 写入一条并返回 `{ ok: true, id, created: true, person, snapshot }`；`name` 必填（≤ 24 字），`relation` 非法时落 `other`。
+- 读取时排在规则人物之后，快照带 `createdByUser: true`；同样可被 `edit({ id, patch })` 编辑，`hidden`/`edited` 等语义与普通人物一致。
+
 ### 时间线编辑 `timeline` / 新增 `timelineNew`
 
 ```json
@@ -240,3 +266,24 @@
 - `self.sections` 6 节左右（标题 ≤ 30 字、正文 ≤ 700 字）；`questions` ≤ 5 条；`decisions` ≤ 4 条；`people` 只保留仍存在的人物 id，每人 `body` ≤ 800 字、`howToGetAlong` ≤ 400 字。
 - `extras` 是引导提问的回答（≤ 8 条），重新生成时默认带入；`qa` 为空记录不入库。
 - 写入入口：remote `personaGenerate({ target: 'self'|'person', id?, answers?, force? })`、`personaSave({ target, id?, patch })`；返回 `{ ok, source, provider, modelError?, snapshot }` 或 `{ ok, needConfirm: true, message }`。
+
+## 口述回忆与聊天导入（remote：`recallNext` / `recallSave` / `chatImport` / `sourceArchive`）
+
+```json
+{
+  "recallNext": { "topicId": "evening-study", "personName": "", "answers": [ { "q": "…", "a": "…" } ] },
+  "recallNext →": { "ok": true, "done": false, "step": 0, "total": 5, "question": { "key": "room", "q": "…", "options": ["…"], "placeholder": "…", "last": false } },
+  "recallSave": { "topicId": "person-memory", "personId": "p5", "personName": "林夏", "title": "", "answers": [ { "q": "…", "a": "…" } ] },
+  "recallSave →": { "ok": true, "file": "interviews/2026-12-25-….md", "title": "…", "turns": 3, "suggestion": { "title": "和林夏的一次回忆", "type": "other", "people": ["p5"], "summary": "", "why": "", "period": "" }, "snapshot": {} },
+  "chatImport": { "text": "…", "fileName": "聊天.txt" },
+  "chatImport →": { "ok": true, "file": "chat/2026-12-01-林夏.md", "count": 3, "format": "txt", "speakers": [ { "name": "林夏", "count": 2 } ], "matchedPeople": ["林夏"], "snapshot": {} },
+  "sourceArchive": { "file": "interviews/2026-12-25-….md" }
+}
+```
+
+- 话题固定为「我的」：`evening-study / moved-cities / recent-fight / college-dorm / first-internship / custom`；「人物」：`person-memory / person-first-meet / person-now`（另可加 `custom`）。`personName` 会替换题目里的 `{name}`。
+- 规则：一次只问 1 问；基础题 + 每题至多 1 条关键词追问；总轮数 ≤ 5（`RECALL_MAX_QUESTIONS`）；跳过的题在 `answers` 中以空串保留，仍推进且占 1 轮，但落盘时忽略；至少 1 条非空答案才成功。
+- `recallSave` 写 `interviews/` 后自动重跑 `runLens` 并返回新快照；带 `personId` 且非 `custom` 时返回 `suggestion`（供界面弹「记到时间线」预填，不直接写）。
+- `chatImport` 接受 `text`（浏览器读出的文本或粘贴）或 `path`（本机文件，≤ 4 MB）；写 `chat/` 后自动重跑并返回 `matchedPeople`（说话人里能对上快照人物名/别名的）。`title` 优先级：入参 > 文件名去扩展名 > 去掉「我/本人」后的前两位说话人。
+- `sourceArchive` 只接受 `interviews/<file>` 或 `chat/<file>`，移动到同目录 `.trash/`（不硬删）并重跑；`raw/` 一律拒绝。
+- 快照新增：`sources[]`（`{file, kind: 'recall'|'chat', title, date, people, peopleNames, turns[] | items[], count?, range?, topicId?}`，聊天 `items` 最多 120 条）、`recallTopics{home[], person[]}`、`stats.sources / interviews / chats / createdPeople`。

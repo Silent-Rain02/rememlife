@@ -43,6 +43,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 ## 输入约定
 
 - `<日记目录>/raw/*.md` + 可选 `manifest.json`（`file` / `title` / `index`），或直接平铺的 `*.md`；
+- 另外两类来源也会被一起读入：`<日记目录>/interviews/*.md`（dsh 面板口述回忆生成，front matter `date / source: recall / topic / people`）与 `<日记目录>/chat/*.md`（dsh 面板导入的聊天记录，`source: chat`，每行 `时间 说话人：内容`）；可带最小 YAML front matter（`key: value` 或 `key: [a, b]`），解析后剥离、不参与抽取与引文核对；
 - 文件名或首行带日期最好：`2026.12.25`、`2026年6月6日`、`20260720`、`12月25日`（年份取全批最大年份或配置 `defaultYear`）；
 - 没有日期的篇目会沿用相邻篇日期，并在 `open_questions.md` 中要求确认；
 - 日记只读，工具不会改动原始文件。
@@ -57,7 +58,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 | `open_questions.md` | 不确定与待确认清单（人物指代、姓名候选、近似日期、证据不足的小节、高危表达提醒等） |
 | `run_meta.md` | 引擎版本、输入规模、耗时、输出统计、自查结果、已知薄弱点 |
 
-字段与枚举定义见 `docs/SCHEMA.md`。在 dsh Web 面板里还有可编辑层（`lens-edits.json`：人物卡片 / 时间线改与自记）与画像层（`lens-personas.json`：我的画像、他者画像），重跑规则不会覆盖；`verify` 只核对规则输出。
+字段与枚举定义见 `docs/SCHEMA.md`。在 dsh Web 面板里还有可编辑层（`lens-edits.json`：人物卡片 / 时间线改与自记 / 新建人物 `peopleNew`）、画像层（`lens-personas.json`：我的画像、他者画像）以及回忆与聊天来源（`interviews/`、`chat/`，可在「回忆」页回看、记到时间线或撤到 `.trash/`），重跑规则不会覆盖 edits 与 personas；`verify` 只核对规则输出。
 
 ## 确认人物（提高质量的关键一步）
 
