@@ -53,6 +53,11 @@ test('client bundle contract matches package name and remote namespace', () => {
   }
   assert.match(src, /descriptor\('edit'\)/)
   assert.match(src, /descriptor\('timelineEdit'\)/)
+  assert.match(src, /descriptor\('personaGenerate'\)/)
+  assert.match(src, /descriptor\('personaSave'\)/)
+  assert.match(src, /function PersonaWizard\(/)
+  assert.match(src, /生成我的画像/)
+  assert.match(src, /TA 的画像/)
   assert.match(src, /function TimelineEditor\(/)
   assert.match(src, /记一件大事/)
   // Timeline v2 shows short titles, not raw quote blocks.

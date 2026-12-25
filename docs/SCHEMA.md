@@ -207,12 +207,36 @@
 - `timelineNew` 存用户自己补记的大事（`custom: true`，界面标「自记」）；删除即 `hidden: true`。
 - 时段输入会规范化：`2026.6` → `2026-06`，`2026.06~2026.08` → `2026-06..2026-08`。
 
-## 画像（规划，尚未落盘）：`lens-personas.json`
+## 画像：`lens-personas.json`（已实现，schema `diary-lens-personas/v1`）
+
+放在日记目录下（跟记忆走、可迁移/备份；不写 `output-rules/`；不进 git）。
 
 ```json
 {
   "schema": "diary-lens-personas/v1",
-  "self": { "generatedAt": "…", "source": "model", "sections": [ { "title": "…", "body": "…" } ], "questions": ["…"] },
-  "people": { "p5": { "generatedAt": "…", "source": "model", "body": "…", "howToGetAlong": "…" } }
+  "self": {
+    "generatedAt": "2026-12-25T14:44:00.000Z",
+    "updatedAt": "",
+    "source": "model",
+    "provider": "paratera / GLM-4.5-Flash",
+    "edited": false,
+    "sections": [ { "title": "我是谁（眼下的坐标）", "body": "…" } ],
+    "questions": ["值得想一想的问题…"],
+    "decisions": [ { "title": "面对关系冲突", "body": "我是在坚持自己，还是在尝试理解对方？" } ],
+    "extras": [ { "q": "做重要决定时，你更常靠什么？", "a": "自己先想清楚", "at": "" } ]
+  },
+  "people": {
+    "p5": {
+      "generatedAt": "…", "updatedAt": "", "source": "rule", "provider": "", "edited": false,
+      "body": "TA 是个…", "howToGetAlong": "…",
+      "extras": []
+    }
+  }
 }
 ```
+
+- `source`：`model`（模型生成）或 `rule`（模型不可用时的规则底稿）；`provider` 是展示用的来源（如 `paratera / GLM-4.5-Flash`），不存密钥。
+- `edited: true` 表示用户改过（`updatedAt` 记录改动时间）；此时重新生成必须带 `force: true`，否则返回 `{ needConfirm: true }` 且不覆盖。
+- `self.sections` 6 节左右（标题 ≤ 30 字、正文 ≤ 700 字）；`questions` ≤ 5 条；`decisions` ≤ 4 条；`people` 只保留仍存在的人物 id，每人 `body` ≤ 800 字、`howToGetAlong` ≤ 400 字。
+- `extras` 是引导提问的回答（≤ 8 条），重新生成时默认带入；`qa` 为空记录不入库。
+- 写入入口：remote `personaGenerate({ target: 'self'|'person', id?, answers?, force? })`、`personaSave({ target, id?, patch })`；返回 `{ ok, source, provider, modelError?, snapshot }` 或 `{ ok, needConfirm: true, message }`。

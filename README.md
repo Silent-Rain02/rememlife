@@ -16,7 +16,14 @@
 | `open_questions.md` | 不确定与待确认清单（人物指代、姓名候选、近似日期、证据不足的小节、高危表达提醒） |
 | `run_meta.md` | 运行记录：引擎版本、输入规模、耗时、自查结果、已知薄弱点 |
 
-**它不做什么**：不联网、不上传日记、不调用模型；不做心理/医学诊断、不给任何人打分或贴临床标签；不写命令式建议（"你应该…"）。规则命中只是候选，结论由本人确认。
+**它不做什么**：不上传日记（文本只留在本机；只有点「生成画像」且本机配置了模型时，才把摘要发给该模型接口）；不做心理/医学诊断、不给任何人打分或贴临床标签；不写命令式建议（"你应该…"）。规则命中只是候选，结论由本人确认。
+
+### 画像（`lens-personas.json`，可选模型）
+
+- **我的画像**：在「画像」页点「生成我的画像」→ 每次一个问题（共 3 个轻量问题，可跳过、可自己写）→ 生成 6 节可读叙述 + 3–5 个「值得想一想的问题」+ 3–4 条「做决定时可以对照的几条」；点「改一改」可随时重写，重跑规则不丢。也可以「手写一份」不用模型。
+- **TA 的画像**：在人物卡片 / 抽屉 / 图谱详情里点「生成 TA 的画像」，可选生成一段「TA 是什么样的人 + 怎么相处」，显示在卡片、抽屉里；同样可编辑、可重新生成。
+- **用什么模型**：优先读 `$DSH_HOME/diary-lens/llm.json`（OpenAI 兼容接口，如免费云端 `GLM-4.5-Flash`，`{"baseUrl":"…/v1","apiKey":"…","model":"GLM-4.5-Flash","thinking":"off"}`）；写成 `{"mode":"dsh"}` 或删除该文件时，改用 dsh 里配置的默认模型；都不可用则回退规则草稿（`source: "rule"`，来源徽标会标出来）。
+- 重新生成会覆盖旧版本，除非你先手动改过（`edited: true`）——这时会先让你确认。提示词、红线与固定问题见 [`docs/PERSONA_PROMPTS.md`](docs/PERSONA_PROMPTS.md)。
 
 ## 安装
 
@@ -49,14 +56,14 @@ dsh plugin --profile web add dsh-diary-lens
 | 人物 | 每个角色一张**可编辑**卡片，只放真正有意义的东西：关系、一句话（TA 是谁）、我对 TA 的印象（标签 + 2–4 句）、基本信息（性别/年龄/学校/城市/认识于/怎么认识…）、我们之间、一起经历的事（一句话事件）；不展示提及次数、覆盖篇数、活跃期、关系链与原文堆砌；原文折叠在「出处」里 |
 | 关系图谱 | 以「我」为中心的力导向图；可拖拽节点、滚轮缩放、按关系类别显隐；点节点看详情 |
 | 时间线 | 只记大事：迁徙（深圳→北京→河北）、里程碑（转正答辩/论文中稿/转正/奖学金/结束实习）、吵架与和好（带一句原因）、关系变化、重要决定；按月分组，可按类型筛选/搜索/正倒序；每条可点铅笔编辑，或点「记一件大事」补记一条（时间可写单个年月或 `2026.06..2026.08` 时段，可关联人物） |
-| 画像 | 10 节画像，每条带「事实/推断」标记与原文引文 |
+| 画像 | 「我的画像」：可读的自我叙述（模型或规则草稿）、值得想一想的问题、做决定时可以对照的几条，可生成 / 改一改 / 手写；下方折叠保留 10 节规则底稿（带原文出处） |
 | 待确认 | 规则引擎的待处理项，可点「已确认 / 忽略」；标记只写入 `$DSH_HOME/diary-lens/reviews.json`，不改日记与配置 |
 
 首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/profile`、`#diary-lens/review`，以及直达某个人物 `#diary-lens/people/p5`（加 `/edit` 直接进入编辑）。
 
-**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）；时间线每条可编辑或隐藏，也能新增自己的大事（标题 / 类型 / 时段 / 原因 / 人物）。改写保存在 `<日记目录>/lens-edits.json`（`people` / `timeline` / `timelineNew`），跟记忆一起迁移；重新运行规则抽取不会覆盖它。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
+**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）；时间线每条可编辑或隐藏，也能新增自己的大事（标题 / 类型 / 时段 / 原因 / 人物）。改写保存在 `<日记目录>/lens-edits.json`（`people` / `timeline` / `timelineNew`）；画像与补充回答保存在 `<日记目录>/lens-personas.json`。两个文件都跟记忆一起迁移；重新运行规则抽取不会覆盖它们。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
 
-面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review / edit / timelineEdit`）读取与写回数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
+面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review / edit / timelineEdit / personaGenerate / personaSave`）读取与写回数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
 
 ### 2) 其他 Agent（Claude Code / WorkBuddy / Codex 等）
 
@@ -91,7 +98,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 ```bash
 npm run demo          # → demo/output-rules/
 npm run verify:demo   # 校验（引文逐字核对）
-npm test              # 17 个测试，全部离线
+npm test              # 21 个测试，全部离线（模型调用用假 caller，不发网络请求）
 ```
 
 ## 输出示例（节选）
@@ -131,13 +138,19 @@ dsh-diary-lens/
 ├── lib/
 │   ├── core.js           # 纯离线引擎：加载/人物/时间线/画像/校验/对照
 │   ├── lexicons.js       # 中文词表与理论透镜词集
+│   ├── ui-data.js        # host 数据层：快照、编辑、画像、remote 服务
+│   ├── personas.js       # 画像：读写、规则底稿、提示词、红线检查
+│   ├── llm.js            # 模型通道：OpenAI 兼容（llm.json）或 dsh 默认模型
+│   ├── client.js         # Web 面板（ModuleLoader 单文件 React）
 │   ├── cli.js            # node lib/cli.js init|run|verify|compare
-│   └── index.js          # dsh 插件入口：defineTool 三个工具
+│   └── index.js          # dsh 插件入口：3 个工具 + remote
 ├── docs/
 │   ├── SCHEMA.md         # 输出 schema（diary-lens/v1）与枚举
-│   └── LENSES.md         # 理论透镜与规则词表说明
+│   ├── LENSES.md         # 理论透镜与规则词表说明
+│   ├── PERSONA_PROMPTS.md # 画像提示词、补充问题与红线
+│   └── VISION.md         # Reconstruct Your Life 概念与介绍页文案
 ├── demo/                 # 虚构合成日记（4 篇）+ 配置，供演示与测试
-└── test/core.test.mjs    # node --test
+└── test/                 # node --test（core / edits / personas / plugin）
 ```
 
 ## 隐私与边界

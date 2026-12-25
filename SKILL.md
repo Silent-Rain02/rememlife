@@ -15,7 +15,7 @@ description: 把个人日记（Markdown 文件夹）整理成可审阅的自我�
 
 ## 不做什么（硬边界）
 
-1. **不上传、不联网、不调用模型**：`diary-lens` 纯本地规则计算。不要在云端处理用户日记。
+1. **不上传、不联网、不调用模型**：CLI 与规则引擎是纯本地规则计算，不要在云端处理用户日记。（dsh Web 面板里的「生成我的画像 / TA 的画像」是显式可选操作：只有用户点击且本机配置了模型时，才把摘要发给该模型接口；未配置时用规则草稿。）
 2. **不做心理/医学诊断**：不写临床标签（抑郁症、回避型依恋等），不打分、不排名、不贴"人格类型"。
 3. **每条结论必须能回到原文**：引文在 `verify` 中逐字核对；找不到原文的话一律不写。
 4. **命令式建议禁止**：不写"你应该…""赶紧分手"。只给观察、原文线索和待确认项。
@@ -53,11 +53,11 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 |---|---|
 | `profile.md` | 10 节自我整理草稿，每条 `【事实/推断/待确认】` + 「原文引文」 + 出处文件；第 4/5/6/7/10 节是理论透镜下的**推断**（依恋理论 / 自我决定论 / ABC 认知评价 / 叙事同一性 / 社会支持网络），全部标 `【推断】`，须本人确认 |
 | `relationships.json` | `schema: diary-lens/v1`：`people[]`（id/name/aliases/relation/summary/first_seen/last_seen/evidence）+ `edges[]`（user→人物、人物↔人物；type ∈ partner/family/friend/classmate/colleague/other） |
-| `timeline.jsonl` | 每行一个事件：date / date_confidence(exact\|approx) / type(event\|emotion\|conflict\|decision\|routine\|reflection) / summary / people / evidence |
+| `timeline.jsonl` | 只记大事：type ∈ move / milestone / conflict / decision / relationship / other，字段 title / summary / period(YYYY-MM 或 YYYY-MM..YYYY-MM) / why / major / people / evidence（旧 event/emotion/reflection/routine/goal 数据仍可校验但不抽出、不展示） |
 | `open_questions.md` | 不确定与待确认清单（人物指代、姓名候选、近似日期、证据不足的小节、高危表达提醒等） |
 | `run_meta.md` | 引擎版本、输入规模、耗时、输出统计、自查结果、已知薄弱点 |
 
-字段与枚举定义见 `docs/SCHEMA.md`。
+字段与枚举定义见 `docs/SCHEMA.md`。在 dsh Web 面板里还有可编辑层（`lens-edits.json`：人物卡片 / 时间线改与自记）与画像层（`lens-personas.json`：我的画像、他者画像），重跑规则不会覆盖；`verify` 只核对规则输出。
 
 ## 确认人物（提高质量的关键一步）
 
