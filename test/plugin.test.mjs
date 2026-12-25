@@ -47,4 +47,10 @@ test('client bundle contract matches package name and remote namespace', () => {
   assert.match(src, /shell\.overlay/)
   assert.equal(pkg.dsh.client.platform, 'web')
   assert.equal(pkg.exports['./client'], './lib/client.js')
+  // First-principles display: text-frequency metrics and explanatory banners stay out of the UI.
+  for (const banned of ['提及次数', '覆盖篇数', '活跃期', '相关事件', '关系连接', '首次出现', '怎么读这份画像']) {
+    assert.equal(src.includes(banned), false, `client must not show: ${banned}`)
+  }
+  assert.match(src, /descriptor\('edit'\)/)
+  assert.match(src, /function unwrap\(/)
 })

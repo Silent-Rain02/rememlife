@@ -139,3 +139,54 @@
 | timeline `summary` 过长、引用过长、open_questions < 8 | warning |
 
 > 引文匹配忽略空白差异（`\s+` 折叠），其余逐字比较；带省略号 `…` 的引文跳过核对（仅 warning 逻辑不检查）。
+
+## 用户编辑：`<diaryDir>/lens-edits.json`（schema `diary-lens-edits/v1`）
+
+覆盖规则引擎输出，但**不改** `output-rules/` 原件；重跑 `runLens` 不会动它。字段出现即覆盖（空串也算），未出现则沿用规则值。
+
+```json
+{
+  "schema": "diary-lens-edits/v1",
+  "people": {
+    "p5": {
+      "name": "陈彦熙",
+      "relation": "friend",
+      "aliases": ["陈妍希"],
+      "tagline": "女友在学校新交的朋友",
+      "tags": ["自来熟", "嘴硬心软"],
+      "impression": "见面的次数不多，但每次都很自在。",
+      "relationNote": "通过女友认识，三人一起吃过几次饭。",
+      "basics": { "gender": "女", "age": "", "birthday": "", "city": "北京", "school": "清华", "org": "", "metWhen": "2025", "metHow": "女友介绍" },
+      "events": [ { "id": "e1", "period": "2026.10", "title": "三个人一起吃了顿饭", "detail": "聊到很晚" } ],
+      "hidden": false,
+      "updatedAt": "2026-12-25T14:30:00.000Z",
+      "source": "user"
+    }
+  }
+}
+```
+
+| 字段 | 约束 | 说明 |
+|---|---|---|
+| `name` | ≤ 60，非空才生效 | 显示名（改后搜索/图谱同步） |
+| `relation` | `partner / family / friend / colleague / other` | 其他值忽略 |
+| `aliases` | ≤ 8 个，每个 ≤ 40 | 数组或按 `、，,` 分隔的字符串 |
+| `tagline` | ≤ 160 | 一句话：TA 是谁 |
+| `tags` | ≤ 8 个，每个 ≤ 24 | 我对 TA 的印象标签 |
+| `impression` | ≤ 1200 | 我对 TA 的印象（可换行） |
+| `relationNote` | ≤ 600 | 我们之间：怎么相处、边界、习惯 |
+| `basics` | 仅 `gender / age / birthday / city / school / org / metWhen / metHow`，每个 ≤ 80 | 空值不显示 |
+| `events` | ≤ 40 条；`{id, period≤40, title≤120, detail≤400}`，全空的行丢弃 | 一起经历的事：时间/时段 + 一句话 |
+| `hidden` | 布尔 | 预留（暂不参与渲染） |
+
+写入入口：Web 面板编辑 → typert remote `diaryLens.edit({ id, patch })` → `savePersonEdit()`（`lib/ui-data.js`）。返回 `{ ok, id, person, snapshot }`，失败 `{ ok: false, message }`。
+
+## 画像（规划，尚未落盘）：`lens-personas.json`
+
+```json
+{
+  "schema": "diary-lens-personas/v1",
+  "self": { "generatedAt": "…", "source": "model", "sections": [ { "title": "…", "body": "…" } ], "questions": ["…"] },
+  "people": { "p5": { "generatedAt": "…", "source": "model", "body": "…", "howToGetAlong": "…" } }
+}
+```

@@ -46,13 +46,15 @@ dsh plugin --profile web add dsh-diary-lens
 
 | 标签页 | 内容 |
 |---|---|
-| 人物 | 每个角色一张卡片：关系、别名/原文写法、备注、提及次数、覆盖篇数、活跃期、一条原文引文；点开右侧抽屉看完整证据 |
+| 人物 | 每个角色一张**可编辑**卡片，只放真正有意义的东西：关系、一句话（TA 是谁）、我对 TA 的印象（标签 + 2–4 句）、基本信息（性别/年龄/学校/城市/认识于/怎么认识…）、我们之间、一起经历的事（一句话事件）；不展示提及次数、覆盖篇数、活跃期、关系链与原文堆砌；原文折叠在「出处」里 |
 | 关系图谱 | 以「我」为中心的力导向图；可拖拽节点、滚轮缩放、按关系类别显隐；点节点看详情 |
 | 时间线 | 按月分组的事件流；可按类型筛选、搜索、切换最新/最早 |
 | 画像 | 10 节画像，每条带「事实/推断」标记与原文引文 |
 | 待确认 | 规则引擎的待处理项，可点「已确认 / 忽略」；标记只写入 `$DSH_HOME/diary-lens/reviews.json`，不改日记与配置 |
 
-首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/profile`、`#diary-lens/review`。
+首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/profile`、`#diary-lens/review`，以及直达某个人物 `#diary-lens/people/p5`（加 `/edit` 直接进入编辑）。
+
+**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）。改写保存在 `<日记目录>/lens-edits.json`，跟记忆一起迁移；重新运行规则抽取不会覆盖它。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
 
 面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review`）读取数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
 
