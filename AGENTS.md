@@ -56,7 +56,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 | `lib/client.js` | Web 面板：ModuleLoader 单文件 React，**无 JSX、无打包**，~1460 行 | 单文件是契约，见 §1.3 |
 | `lib/cli.js` | `run / verify / compare / init` | |
 | `docs/` | `SCHEMA.md`、`LENSES.md`（理论透镜）、`VISION.md`（概念文案） | |
-| `test/` | `node --test`，当前 15 个 | 每加一个功能至少一条测试 |
+| `test/` | `node --test`，当前 17 个 | 每加一个功能至少一条测试 |
 
 ### 1.3 dsh 契约（踩过的坑，别重踩）
 
@@ -200,14 +200,14 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
   "schema": "diary-lens-edits/v1",
   "people": {
     "p5": {
-      "name": "陈彦熙",
-      "relation": "friend",
-      "aliases": ["陈妍希"],
+      "name": "林夏",
+      "relation": "partner",
+      "aliases": ["夏夏"],
       "tagline": "一句话：TA 是谁",
       "tags": ["嘴硬心软", "靠谱"],
       "impression": "我对 TA 的印象（2–4 句）",
       "relationNote": "我们之间：怎么相处、边界、习惯",
-      "basics": { "gender": "", "age": "", "birthday": "", "city": "", "school": "", "org": "", "metWhen": "2023.07", "metHow": "朋友介绍" },
+      "basics": { "gender": "", "age": "", "birthday": "", "city": "", "school": "", "org": "", "metWhen": "2025.09", "metHow": "朋友介绍" },
       "events": [ { "id": "e1", "period": "2026.10", "title": "一起吃了顿饭", "detail": "聊到很晚" } ],
       "hidden": false,
       "updatedAt": "2026-12-25T14:30:00.000Z",
@@ -262,7 +262,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 |---|---|---|
 | **P0 ✅** | 0.2.0：数据层 + remote + 五个标签页 | 14 测试，五页截图 |
 | **P1 ✅** | R2 去横幅；R1 edits 层：host `edit` RPC + `lens-edits.json` + 卡片 v2（按 §2.5）+ 抽屉/图谱编辑 + 深链 | 15/15 测试；卡片/图谱/抽屉/编辑模式截图 |
-| **P2** | R3 时间线大事化（type / period / major / why；隐藏情绪反思） | 真实日记默认时间线 ≤ 30 条大事 |
+| **P2 ✅** | R3 时间线大事化：只抽 `move / milestone / conflict / decision / relationship / other`，带 `title / period / major / why`；情绪/反思/日常不再抽取；真实日记 17 条；界面重做（类型筛选、时段/月份、编辑弹窗、「记一件大事」、自记/改过标记）；host `timelineEdit` + `lens-edits.json` 的 `timeline/timelineNew` | 真实日记 17 条（≤30），全部可一眼读懂；verify 0 错误 0 警告 |
 | **P3** | R4 我的画像叙述化 + 他者画像 + 引导问题（可选模型） | 生成 / 展示 / 回退 |
 | **P4** | R6 聊天导入 + 口述回忆引导 + 新人物卡流程 | 3–5 轮走通并落盘 |
 | **P5** | R5 介绍页 / README 定稿、清理、推 GitHub | 用户给仓库名后 |
@@ -279,10 +279,10 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 
 ---
 
-## 8. 已知现状（2026-12-25 22:50）
+## 8. 已知现状（2026-12-25 23:20）
 
-- 版本 0.2.0（未升版本号）；`node --test` 15/15（新增 `test/edits.test.mjs` + 前端禁用词断言）。
+- 版本 0.2.0（未升版本号）；`node --test` 17/17（`core` 时间线大事 + `edits` 时间线编辑 + 前端禁用词/契约断言）。
 - 真实记忆库尚未写入任何 `lens-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）。
-- 真实日记：18 篇 / 54,753 字；15 人 / 25 边 / 54 时间线 / 42 条画像 / 19 待确认 / 137 引文核对通过。
-- 金标准：只确认 4 条关系（陈彦熙=女友的朋友、杨子祺=朋友、吴政贤=朋友、黄秀华=普通人物保留）；问卷 `DSH-Memory/40_日记/金标准采集问卷_20261225.md`，模板 `金标准回答模板_20261225.json`。
+- 真实日记：18 篇 / 54,753 字；15 人 / 25 边 / **17 件大事**（迁徙 3、里程碑 6、冲突 8）/ 42 条画像 / 19 待确认 / 100 条引文核对通过。
+- 金标准：只收到 4 条关系确认（3 个名字更正、1 个普通人物保留）；问卷 `DSH-Memory/40_日记/金标准采集问卷_20261225.md`，模板 `金标准回答模板_20261225.json`。
 - **金标准的定位也要跟着新方向变**：以后「用户亲手编辑后的 `lens-edits.json`」本身就是金标准，不再追求 100% 引文匹配。

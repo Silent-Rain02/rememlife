@@ -31,7 +31,7 @@
       "first_seen": "2026-06-04",
       "last_seen": "2026-12-25",
       "evidence": [
-        { "file": "raw/01_12月25日，圣诞节.md", "quote": "今天刚因为做饭的事情跟女朋友大吵了一架" }
+        { "file": "raw/02_2026.11.08.md", "quote": "昨天和林夏吵架了" }
       ]
     }
   ],
@@ -56,18 +56,27 @@
 
 ## timeline.jsonl
 
-每行一个 JSON 对象：
+每行一个 JSON 对象。**只记大事**（R3）：迁徙、里程碑、冲突/和好、关系变化、重要决定。情绪、反思、日常不再抽取，也不展示。
 
 ```json
-{"date":"2026-12-25","date_confidence":"exact","type":"conflict","summary":"今天刚因为做饭的事情跟女朋友大吵了一架","people":["p1"],"evidence":[{"file":"raw/01_12月25日，圣诞节.md","quote":"今天刚因为做饭的事情跟女朋友大吵了一架"}]}
+{"date":"2026-11-08","date_confidence":"exact","type":"conflict","title":"和林夏吵架","summary":"因为周末安排没说清楚，后来和好了","period":"2026-11","major":true,"why":"周末安排没说清楚","people":["p1"],"evidence":[{"file":"raw/02_2026.11.08.md","quote":"昨天和林夏吵架了"}]}
 ```
 
-- `date`：`YYYY-MM-DD`
-- `date_confidence`：`exact` | `approx`
-- `type`：`event` | `emotion` | `conflict` | `decision` | `routine` | `reflection`
-- `summary`：≤ 80 字（校验允许到 90，超出给 warning）
-- `people`：人物 id 数组，可为空
-- `evidence`：至少 1 条 `{file, quote}`，`quote` ≤ 40 字（校验允许到 45）
+| 字段 | 约束 | 说明 |
+|---|---|---|
+| `date` | `YYYY-MM-DD` | 事件所在篇目的日期（时间不确定时由 `period` 展示，不拿具体日充数） |
+| `date_confidence` | `exact` \| `approx` | 日期可信度 |
+| `type` | `move` / `milestone` / `conflict` / `decision` / `relationship` / `other` | 大事类型。旧值 `event / emotion / reflection / routine / goal` 仍可校验（兼容旧输出），但界面一律不展示 |
+| `title` | 非空，≤ 20 字（校验允许到 24） | 一眼看懂发生了什么，如「回到深圳」「转正答辩」「和女朋友冷战」 |
+| `summary` | ≤ 90 字 | 一句补充；冲突为「因为…（，后来和好了）」；无补充时可与 `title` 相同 |
+| `period` | `YYYY-MM` 或 `YYYY-MM..YYYY-MM` 或留空 | 不精确到日的时间段；未写日期的回顾篇为空，并在界面归入「时间未定」 |
+| `major` | 布尔，默认 `true` | 是否大事；`false` 不展示 |
+| `why` | 可选，≤ 80 字 | 冲突原因（一句话） |
+| `undated` | 可选布尔 | 来自没有写日期的回顾篇（界面归入「时间未定」） |
+| `people` | 人物 id 数组，可为空 | 涉及人物 |
+| `evidence` | 至少 1 条 `{file, quote}` | 溯源用；`quote` ≤ 40 字，界面不再直接贴出 |
+
+界面 `timeline` 视图还会合并用户编辑（§ 用户编辑 `lens-edits.json` 的 `timeline` / `timelineNew`），以及隐藏 `emotion / reflection / routine / event / goal` 类型的旧条目。
 
 ## profile.md
 
@@ -116,7 +125,7 @@
     { "name": "女朋友", "relation": "partner", "aliases": ["女朋友", "女友", "宝宝"], "note": "未具名" }
   ],
   "edges": [
-    { "source": "女朋友", "target": "魏子欣", "type": "friend", "dynamic": "好友" }
+    { "source": "林夏", "target": "周予安", "type": "friend", "dynamic": "朋友" }
   ]
 }
 ```
@@ -149,15 +158,15 @@
   "schema": "diary-lens-edits/v1",
   "people": {
     "p5": {
-      "name": "陈彦熙",
-      "relation": "friend",
-      "aliases": ["陈妍希"],
-      "tagline": "女友在学校新交的朋友",
-      "tags": ["自来熟", "嘴硬心软"],
-      "impression": "见面的次数不多，但每次都很自在。",
-      "relationNote": "通过女友认识，三人一起吃过几次饭。",
-      "basics": { "gender": "女", "age": "", "birthday": "", "city": "北京", "school": "清华", "org": "", "metWhen": "2025", "metHow": "女友介绍" },
-      "events": [ { "id": "e1", "period": "2026.10", "title": "三个人一起吃了顿饭", "detail": "聊到很晚" } ],
+      "name": "林夏",
+      "relation": "partner",
+      "aliases": ["夏夏"],
+      "tagline": "在读研究生，讲话直接，总替别人算清楚代价",
+      "tags": ["直率", "细心"],
+      "impression": "每次视频都会问我今天吃了什么；我嘴硬的时候她能听出来。",
+      "relationNote": "异地，约定每周至少见一次面；吵架时先冷静再说。",
+      "basics": { "gender": "女", "age": "24", "birthday": "", "city": "上海", "school": "某某大学", "org": "", "metWhen": "2025.09", "metHow": "朋友介绍" },
+      "events": [ { "id": "e1", "period": "2026.11", "title": "周末一起吃了顿饭", "detail": "聊到很晚" } ],
       "hidden": false,
       "updatedAt": "2026-12-25T14:30:00.000Z",
       "source": "user"
@@ -180,6 +189,23 @@
 | `hidden` | 布尔 | 预留（暂不参与渲染） |
 
 写入入口：Web 面板编辑 → typert remote `diaryLens.edit({ id, patch })` → `savePersonEdit()`（`lib/ui-data.js`）。返回 `{ ok, id, person, snapshot }`，失败 `{ ok: false, message }`。
+
+### 时间线编辑 `timeline` / 新增 `timelineNew`
+
+```json
+{
+  "timeline": {
+    "t12": { "title": "和女朋友吵架", "why": "做饭的事", "period": "2026-12", "type": "conflict", "hidden": false, "updatedAt": "…", "source": "user" }
+  },
+  "timelineNew": [
+    { "id": "uabc123", "title": "从深圳搬到北京", "type": "move", "period": "2026-06..2026-08", "summary": "从深圳搬到北京", "why": "", "date": "2026-06-01", "people": ["p2"], "createdAt": "…", "source": "user" }
+  ]
+}
+```
+
+- `timeline` 以条目 id（`t1…`，按 `timeline.jsonl` 行号）为键，只覆盖出现的字段；`hidden: true` 从界面移除但不删原文件。
+- `timelineNew` 存用户自己补记的大事（`custom: true`，界面标「自记」）；删除即 `hidden: true`。
+- 时段输入会规范化：`2026.6` → `2026-06`，`2026.06~2026.08` → `2026-06..2026-08`。
 
 ## 画像（规划，尚未落盘）：`lens-personas.json`
 

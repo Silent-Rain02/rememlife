@@ -52,5 +52,10 @@ test('client bundle contract matches package name and remote namespace', () => {
     assert.equal(src.includes(banned), false, `client must not show: ${banned}`)
   }
   assert.match(src, /descriptor\('edit'\)/)
-  assert.match(src, /function unwrap\(/)
+  assert.match(src, /descriptor\('timelineEdit'\)/)
+  assert.match(src, /function TimelineEditor\(/)
+  assert.match(src, /记一件大事/)
+  // Timeline v2 shows short titles, not raw quote blocks.
+  assert.equal(src.includes('dl-ev-quote'), false)
+  assert.match(src, /rtk|tlDateInfo|function tlDateInfo\(/)
 })

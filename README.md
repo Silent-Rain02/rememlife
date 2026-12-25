@@ -12,7 +12,7 @@
 |---|---|
 | `profile.md` | 10 节自我整理草稿：一页速览 / 生活坐标 / 情绪与压力 / 亲密关系模式 / 动机与需要 / 解释风格 / 自我叙事 / 支持网络 / 资源与应对 / 张力与未解决处。每条 `【事实/推断/待确认】` + 「原文引文」 + 出处文件 |
 | `relationships.json` | `schema: diary-lens/v1`：人物列表 + 关系边（用户→人物、人物↔人物），关系枚举 `partner / family / friend / classmate / colleague / other` |
-| `timeline.jsonl` | 事件时间线，枚举 `event / emotion / conflict / decision / routine / reflection`，带 `date_confidence` |
+| `timeline.jsonl` | 只记大事的时间线：枚举 `move / milestone / conflict / decision / relationship / other`；字段 `title`（≤20 字）、`summary`、`period`（`YYYY-MM` 或 `YYYY-MM..YYYY-MM`）、`why`（冲突原因）、`major`、`people`；不抽取情绪/反思/日常 |
 | `open_questions.md` | 不确定与待确认清单（人物指代、姓名候选、近似日期、证据不足的小节、高危表达提醒） |
 | `run_meta.md` | 运行记录：引擎版本、输入规模、耗时、自查结果、已知薄弱点 |
 
@@ -48,15 +48,15 @@ dsh plugin --profile web add dsh-diary-lens
 |---|---|
 | 人物 | 每个角色一张**可编辑**卡片，只放真正有意义的东西：关系、一句话（TA 是谁）、我对 TA 的印象（标签 + 2–4 句）、基本信息（性别/年龄/学校/城市/认识于/怎么认识…）、我们之间、一起经历的事（一句话事件）；不展示提及次数、覆盖篇数、活跃期、关系链与原文堆砌；原文折叠在「出处」里 |
 | 关系图谱 | 以「我」为中心的力导向图；可拖拽节点、滚轮缩放、按关系类别显隐；点节点看详情 |
-| 时间线 | 按月分组的事件流；可按类型筛选、搜索、切换最新/最早 |
+| 时间线 | 只记大事：迁徙（深圳→北京→河北）、里程碑（转正答辩/论文中稿/转正/奖学金/结束实习）、吵架与和好（带一句原因）、关系变化、重要决定；按月分组，可按类型筛选/搜索/正倒序；每条可点铅笔编辑，或点「记一件大事」补记一条（时间可写单个年月或 `2026.06..2026.08` 时段，可关联人物） |
 | 画像 | 10 节画像，每条带「事实/推断」标记与原文引文 |
 | 待确认 | 规则引擎的待处理项，可点「已确认 / 忽略」；标记只写入 `$DSH_HOME/diary-lens/reviews.json`，不改日记与配置 |
 
 首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/profile`、`#diary-lens/review`，以及直达某个人物 `#diary-lens/people/p5`（加 `/edit` 直接进入编辑）。
 
-**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）。改写保存在 `<日记目录>/lens-edits.json`，跟记忆一起迁移；重新运行规则抽取不会覆盖它。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
+**编辑怎么存**：卡片右上角铅笔、人物抽屉、图谱右侧面板都能进入编辑（姓名 / 关系 / 一句话 / 印象标签 / 印象 / 我们之间 / 基本信息 / 一起经历的事）；时间线每条可编辑或隐藏，也能新增自己的大事（标题 / 类型 / 时段 / 原因 / 人物）。改写保存在 `<日记目录>/lens-edits.json`（`people` / `timeline` / `timelineNew`），跟记忆一起迁移；重新运行规则抽取不会覆盖它。`lens-edits.json` 里出现的字段覆盖规则输出，未出现的沿用规则值。
 
-面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review`）读取数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
+面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review / edit / timelineEdit`）读取与写回数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
 
 ### 2) 其他 Agent（Claude Code / WorkBuddy / Codex 等）
 
@@ -91,7 +91,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 ```bash
 npm run demo          # → demo/output-rules/
 npm run verify:demo   # 校验（引文逐字核对）
-npm test              # 13 个测试，全部离线
+npm test              # 17 个测试，全部离线
 ```
 
 ## 输出示例（节选）
@@ -108,7 +108,7 @@ npm test              # 13 个测试，全部离线
 `timeline.jsonl` 一行：
 
 ```json
-{"date":"2026-11-08","date_confidence":"exact","type":"conflict","summary":"昨天和林夏吵架了。","people":["p1"],"evidence":[{"file":"raw/02_2026.11.08.md","quote":"昨天和林夏吵架了"}]}
+{"date":"2026-11-08","date_confidence":"exact","type":"conflict","title":"和林夏吵架","summary":"因为周末安排没说清楚，后来和好了","period":"2026-11","major":true,"why":"周末安排没说清楚","people":["p1"],"evidence":[{"file":"raw/02_2026.11.08.md","quote":"昨天和林夏吵架了"}]}
 ```
 
 ## 设计要点

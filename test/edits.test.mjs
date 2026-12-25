@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runLens } from '../lib/core.js'
-import { buildSnapshot, editsFilePath, readEdits, savePersonEdit, saveState } from '../lib/ui-data.js'
+import { buildSnapshot, editsFilePath, normalizePeriod, readEdits, savePersonEdit, saveState, saveTimelineEdit } from '../lib/ui-data.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
@@ -85,4 +85,54 @@ test('person edits override rule output, survive a re-run, and live in the diary
   savePersonEdit({ id, patch: { relation: 'boss' } })
   assert.equal(buildSnapshot().people.find((x) => x.id === id).relation, 'friend')
   assert.equal(savePersonEdit({ id: '', patch: {} }).ok, false)
+})
+
+
+test('timeline edits: edit, persist across re-run and person saves, add and hide user events', () => {
+  const { diary, outDir, configPath } = setup()
+  assert.equal(normalizePeriod('2026.6'), '2026-06')
+  assert.equal(normalizePeriod('2026.06~2026.08'), '2026-06..2026-08')
+  const before = buildSnapshot()
+  const items = before.timeline
+  assert.ok(items.length >= 3)
+  assert.ok(items.every((t) => t.typeLabel && t.typeLabel !== t.type && t.major === true))
+  assert.ok(!items.some((t) => ['emotion', 'reflection', 'routine', 'event'].includes(t.type)))
+
+  const target = items[0]
+  const saved = saveTimelineEdit({ id: target.id, patch: { title: '改过的标题', period: '2026.6', why: '一句原因' } })
+  assert.equal(saved.ok, true)
+  let cur = buildSnapshot().timeline.find((t) => t.id === target.id)
+  assert.equal(cur.title, '改过的标题')
+  assert.equal(cur.period, '2026-06')
+  assert.equal(cur.why, '一句原因')
+  assert.equal(cur.edited, true)
+
+  // Re-running the rule engine must not wipe timeline edits.
+  runLens({ diaryDir: diary, outDir, configPath, write: true })
+  assert.equal(buildSnapshot().timeline.find((t) => t.id === target.id).title, '改过的标题')
+
+  // Saving a person edit must not wipe timeline edits.
+  const pid = before.people[0].id
+  savePersonEdit({ id: pid, patch: { tagline: '一句话' } })
+  assert.equal(readEdits(diary).timeline[target.id].title, '改过的标题')
+
+  const created = saveTimelineEdit({ create: { title: '从深圳搬到北京', type: 'move', period: '2026.06..2026.08', people: [pid] } })
+  assert.equal(created.ok, true)
+  assert.equal(created.created, true)
+  const added = buildSnapshot().timeline.find((t) => t.id === created.id)
+  assert.equal(added.title, '从深圳搬到北京')
+  assert.equal(added.typeLabel, '迁徙')
+  assert.equal(added.period, '2026-06..2026-08')
+  assert.equal(added.custom, true)
+  assert.deepEqual(added.peopleNames, [before.people[0].name])
+
+  saveTimelineEdit({ id: created.id, patch: { hidden: true } })
+  assert.equal(buildSnapshot().timeline.some((t) => t.id === created.id), false)
+  saveTimelineEdit({ id: target.id, patch: { hidden: true } })
+  const afterHide = buildSnapshot()
+  assert.equal(afterHide.timeline.some((t) => t.id === target.id), false)
+  assert.equal(afterHide.stats.timeline, afterHide.timeline.length)
+
+  assert.equal(saveTimelineEdit({ create: { title: '' } }).ok, false)
+  assert.equal(saveTimelineEdit({ id: 'nope', patch: { title: 'x' } }).ok, false)
 })

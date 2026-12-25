@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { compareOutputs, detectNameCandidates, loadDiary, parseDateFromText, runLens, verifyOutput } from '../lib/core.js'
+import { buildTimeline, compareOutputs, detectNameCandidates, loadDiary, parseDateFromText, runLens, verifyOutput } from '../lib/core.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
@@ -73,7 +73,18 @@ test('runLens writes five files that pass verification', () => {
   assert.equal(r.verify.ok, true, JSON.stringify(r.verify.errors, null, 2))
   assert.equal(r.verify.stats.quoteFailures || 0, 0)
   assert.equal(r.people.length, 5)
-  assert.ok(r.timeline.length >= 4)
+  assert.ok(r.timeline.length >= 3)
+  for (const t of r.timeline) {
+    assert.ok(['move', 'milestone', 'conflict', 'decision', 'relationship', 'other'].includes(t.type), `major type expected, got ${t.type}`)
+    assert.equal(t.major, true)
+    assert.ok(t.title && t.title.length <= 20)
+    assert.match(t.period, /^(\d{4}-\d{2}(?:\.\.\d{4}-\d{2})?)?$/)
+    assert.ok(t.summary && t.summary.length <= 90)
+  }
+  const fight = r.timeline.find((t) => t.type === 'conflict')
+  assert.ok(fight && /林夏/.test(fight.title))
+  assert.match(fight.why || '', /周末安排/)
+  assert.ok(r.timeline.some((t) => t.type === 'milestone'))
   for (const f of ['profile.md', 'relationships.json', 'timeline.jsonl', 'open_questions.md', 'run_meta.md']) {
     assert.ok(fs.existsSync(path.join(out, f)), `missing ${f}`)
   }
@@ -251,4 +262,31 @@ test('CLI verify exits 0 for a fresh run and 1 for a tampered output folder', ()
     failed = e.status === 1
   }
   assert.equal(failed, true)
+})
+
+
+test('buildTimeline keeps only major events: move with period span, conflict reason, no emotion/routine', () => {
+  const dir = tmpDir()
+  fs.mkdirSync(path.join(dir, 'raw'))
+  fs.writeFileSync(
+    path.join(dir, 'raw', '01_2026.06.10.md'),
+    '# 2026.06.10\n\n六月中旬我从深圳搬到了北京，住进了新租的房子。\n\n6月到8月，我们因为钱的事吵了很多次，后来和好了。\n\n今天有点难过，晚上一个人去跑步，跑了三公里。\n\n我意识到自己总是把事情拖到最后一刻。\n',
+  )
+  fs.writeFileSync(path.join(dir, 'raw', '02_随记.md'), '# 随记\n\n后来我被录取了，去了北京读研。\n')
+  const loaded = loadDiary(dir)
+  const timeline = buildTimeline(loaded.notes, [])
+  assert.ok(!timeline.some((t) => ['emotion', 'routine', 'reflection', 'event'].includes(t.type)))
+  const move = timeline.find((t) => t.type === 'move')
+  assert.ok(move, 'move event expected')
+  assert.match(move.title, /深圳/)
+  assert.match(move.title, /北京/)
+  const fight = timeline.find((t) => t.type === 'conflict')
+  assert.ok(fight, 'conflict expected')
+  assert.equal(fight.period, '2026-06..2026-08')
+  assert.match(fight.why, /钱/)
+  assert.match(fight.summary, /后来和好了/)
+  const undated = timeline.find((t) => t.undated)
+  assert.ok(undated, 'undated retrospective expected')
+  assert.equal(undated.period, '')
+  assert.equal(undated.type, 'milestone')
 })

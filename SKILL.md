@@ -69,10 +69,10 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
   "defaultYear": 2026,
   "people": [
     { "name": "女朋友", "relation": "partner", "aliases": ["女朋友", "女友", "宝宝"] },
-    { "name": "魏子欣", "relation": "friend", "aliases": ["魏子欣"] }
+    { "name": "周予安", "relation": "friend", "aliases": ["周予安"] }
   ],
   "edges": [
-    { "source": "女朋友", "target": "魏子欣", "type": "friend", "dynamic": "好友，来家里同住过" }
+    { "source": "林夏", "target": "周予安", "type": "friend", "dynamic": "一起打球的朋友" }
   ]
 }
 ```
