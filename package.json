@@ -1,7 +1,7 @@
 {
   "name": "dsh-diary-lens",
-  "version": "0.1.1",
-  "description": "Offline diary lens for DeepSeek Harness (and any agent): turn personal diary Markdown into an auditable self-portrait, relationships graph and timeline, with verbatim-quote verification. No network, no model calls, no diagnosis.",
+  "version": "0.2.0",
+  "description": "Diary Lens for DeepSeek Harness: offline, auditable self-portrait, relationship graph and timeline from personal diaries — person cards, graph view, timeline, evidence-quoted profile; also usable as a plain skill/CLI.",
   "type": "module",
   "main": "lib/index.js",
   "bin": {
@@ -10,6 +10,8 @@
   "exports": {
     ".": "./lib/index.js",
     "./core": "./lib/core.js",
+    "./ui-data": "./lib/ui-data.js",
+    "./client": "./lib/client.js",
     "./cli": "./lib/cli.js",
     "./package.json": "./package.json"
   },
@@ -30,6 +32,14 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ],
+      "platform": "web"
     }
   },
   "peerDependencies": {
@@ -55,5 +65,8 @@
     "privacy"
   ],
   "license": "MIT",
-  "author": "Zirui Liao"
+  "author": "Zirui Liao",
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.20.0"
+  }
 }

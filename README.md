@@ -40,6 +40,22 @@ dsh plugin --profile web add dsh-diary-lens
 
 > dsh 的插件默认可能限制版本范围；若提示不兼容，按 dsh 的提示使用 `dsh plugin allow-version ... --accept-risk`（本插件依赖 `@deepseek-ai/dsh-tools >= 0.3.0-rc.4`）。
 
+#### Web 面板（dsh 0.3.x）
+
+重启 `dsh --profile web` 后在网页或桌面端左下角点 **日记透镜**（`sidebar.footer.action` 入口），会打开一个全屏覆盖层（`shell.overlay`）：
+
+| 标签页 | 内容 |
+|---|---|
+| 人物 | 每个角色一张卡片：关系、别名/原文写法、备注、提及次数、覆盖篇数、活跃期、一条原文引文；点开右侧抽屉看完整证据 |
+| 关系图谱 | 以「我」为中心的力导向图；可拖拽节点、滚轮缩放、按关系类别显隐；点节点看详情 |
+| 时间线 | 按月分组的事件流；可按类型筛选、搜索、切换最新/最早 |
+| 画像 | 10 节画像，每条带「事实/推断」标记与原文引文 |
+| 待确认 | 规则引擎的待处理项，可点「已确认 / 忽略」；标记只写入 `$DSH_HOME/diary-lens/reviews.json`，不改日记与配置 |
+
+首次使用在面板里填写日记目录即可（默认配置 `diary-lens.config.json`、输出 `output-rules/` 与目录内一致）；状态保存在 `$DSH_HOME/diary-lens/state.json`。也支持直达某个标签：`#diary-lens/graph`、`#diary-lens/timeline`、`#diary-lens/profile`、`#diary-lens/review`。
+
+面板通过 host 侧 typert remote `diaryLens`（`get / run / configure / review`）读取数据，复用了 `lib/ui-data.js` 的纯 Node 数据层，同一份输出也可被 CLI / 其他 Agent 复用。
+
 ### 2) 其他 Agent（Claude Code / WorkBuddy / Codex 等）
 
 把本仓库目录链接到 Agent 的技能目录（目录里有 `SKILL.md` 即会被识别）：

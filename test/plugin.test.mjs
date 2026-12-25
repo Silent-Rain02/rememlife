@@ -33,3 +33,18 @@ test('dsh plugin registers three tools and runs them', async (t) => {
   const compareText = await registered[2].execute({ a_dir: out, b_dir: out, diary_dir: DEMO })
   assert.match(String(compareText), /输出对照/)
 })
+
+test('client bundle contract matches package name and remote namespace', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+  const src = fs.readFileSync(path.join(ROOT, 'lib/client.js'), 'utf8')
+  assert.equal(pkg.name, 'dsh-diary-lens')
+  assert.match(src, /window\.__ModuleLoader__\.load\(\{\s*\n\s*id: 'dsh-diary-lens'/)
+  assert.match(src, /var REMOTE_PACKAGE = 'dsh-diary-lens'/)
+  assert.match(src, /var REMOTE_NAMESPACE = 'diaryLens'/)
+  assert.match(src, /function unwrap\(/)
+  assert.match(src, /exports\.inject = \['slots', 'remote'\]/)
+  assert.match(src, /sidebar\.footer\.action/)
+  assert.match(src, /shell\.overlay/)
+  assert.equal(pkg.dsh.client.platform, 'web')
+  assert.equal(pkg.exports['./client'], './lib/client.js')
+})
