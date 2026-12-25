@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { compareOutputs, detectNameCandidates, loadDiary, parseDateFromText, runLens, verifyOutput } from '../lib/core.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const DEMO = path.join(ROOT, 'demo')
+const CONFIG = path.join(DEMO, 'diary-lens.config.json')
+
+function tmpDir(prefix = 'diary-lens-') {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+}
+
+function copyDir(src, dst) {
+  fs.mkdirSync(dst, { recursive: true })
+  for (const f of fs.readdirSync(src)) {
+    const s = path.join(src, f)
+    const d = path.join(dst, f)
+    if (fs.statSync(s).isDirectory()) copyDir(s, d)
+    else fs.copyFileSync(s, d)
+  }
+}
+
+test('parseDateFromText handles the common Chinese diary filename formats', () => {
+  assert.equal(parseDateFromText('01_12月25日，圣诞节', 2026).date, '2026-12-25')
+  assert.equal(parseDateFromText('03_2026.11.23', 2026).date, '2026-11-23')
+  assert.equal(parseDateFromText('15_2026年6月6日 夜', 2026).date, '2026-06-06')
+  assert.equal(parseDateFromText('12_20260720', 2026).date, '2026-07-20')
+  const month = parseDateFromText('09_2026.08｜终于到达这一步了', 2026)
+  assert.equal(month.date, '2026-08-01')
+  assert.equal(month.confidence, 'approx')
+  assert.equal(parseDateFromText('18_回看考研', 2026), null)
+})
+
+test('loadDiary reads demo notes in chronological order with exact dates', () => {
+  const loaded = loadDiary(DEMO)
+  assert.equal(loaded.notes.length, 4)
+  assert.deepEqual(
+    loaded.notes.map((n) => n.date),
+    ['2026-09-12', '2026-10-05', '2026-11-08', '2026-12-20'],
+  )
+  assert.ok(loaded.notes.every((n) => n.dateConfidence === 'exact'))
+  assert.ok(loaded.notes.every((n) => n.file.startsWith('raw/')))
+})
+
+test('undated notes inherit the nearest known date and are marked approx/inferred', () => {
+  const dir = tmpDir()
+  fs.mkdirSync(path.join(dir, 'raw'))
+  fs.writeFileSync(path.join(dir, 'raw', '01_2026.09.01.md'), '# 2026.09.01\n\n今天去实验室整理数据，晚上跑了步。\n')
+  fs.writeFileSync(path.join(dir, 'raw', '02_随记.md'), '# 随记\n\n没有写日期的一篇，只是随手记下今天的一点想法。\n')
+  const loaded = loadDiary(dir)
+  const second = loaded.notes.find((n) => n.basename === '02_随记.md')
+  assert.equal(second.date, '2026-09-01')
+  assert.equal(second.dateConfidence, 'approx')
+  assert.equal(second.dateSource, 'inferred')
+})
+
+test('detectNameCandidates finds the fictional name and drops stopwords', () => {
+  const text = loadDiary(DEMO).notes.map((n) => n.raw).join('\n')
+  const names = detectNameCandidates(text, { limit: 5 }).map((c) => c.name)
+  assert.ok(names.includes('林夏'), `expected 林夏 in ${JSON.stringify(names)}`)
+  assert.ok(!names.includes('后来'))
+  assert.ok(!names.includes('时候'))
+})
+
+test('runLens writes five files that pass verification', () => {
+  const out = tmpDir()
+  const r = runLens({ diaryDir: DEMO, outDir: out, configPath: CONFIG, write: true })
+  assert.equal(r.verify.ok, true, JSON.stringify(r.verify.errors, null, 2))
+  assert.equal(r.verify.stats.quoteFailures || 0, 0)
+  assert.equal(r.people.length, 5)
+  assert.ok(r.timeline.length >= 4)
+  for (const f of ['profile.md', 'relationships.json', 'timeline.jsonl', 'open_questions.md', 'run_meta.md']) {
+    assert.ok(fs.existsSync(path.join(out, f)), `missing ${f}`)
+  }
+  const rel = JSON.parse(fs.readFileSync(path.join(out, 'relationships.json'), 'utf8'))
+  assert.equal(rel.schema, 'diary-lens/v1')
+  assert.ok(rel.people.every((p) => p.evidence.length >= 1))
+  assert.ok(rel.edges.some((e) => e.source === 'user' && e.type === 'partner'))
+  const lines = fs.readFileSync(path.join(out, 'timeline.jsonl'), 'utf8').trim().split('\n')
+  assert.ok(lines.every((l) => JSON.parse(l).date.match(/^\d{4}-\d{2}-\d{2}$/)))
+  const profile = fs.readFileSync(path.join(out, 'profile.md'), 'utf8')
+  assert.equal((profile.match(/^## \d+\. /gm) || []).length, 10)
+  assert.ok(profile.includes('【推断】'))
+  const oq = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.ok(oq.stats.openQuestions >= 8)
+})
+
+test('verifyOutput rejects a fabricated quote, a clinical label and an imperative phrase', () => {
+  const out = tmpDir()
+  runLens({ diaryDir: DEMO, outDir: out, configPath: CONFIG, write: true })
+  const profilePath = path.join(out, 'profile.md')
+  const original = fs.readFileSync(profilePath, 'utf8')
+
+  fs.writeFileSync(profilePath, original.replace(/—「([^」]+)」— `raw\/04/, '—「这句话原文里绝对没有」— `raw/04'))
+  let report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.ok, false)
+  assert.ok(report.errors.some((e) => e.includes('未在原文逐字找到')))
+
+  fs.writeFileSync(profilePath, original + '\n- 【推断】你患有抑郁症，你应该马上调整。\n')
+  report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.ok, false)
+  assert.ok(report.errors.some((e) => e.includes('临床标签')))
+  assert.ok(report.errors.some((e) => e.includes('命令式')))
+
+  fs.writeFileSync(profilePath, original)
+})
+
+test('verifyOutput rejects an invalid enum and schema mismatch', () => {
+  const out = tmpDir()
+  runLens({ diaryDir: DEMO, outDir: out, configPath: CONFIG, write: true })
+  const relPath = path.join(out, 'relationships.json')
+  const rel = JSON.parse(fs.readFileSync(relPath, 'utf8'))
+  rel.schema = 'something/v9'
+  rel.people[0].relation = 'soulmate'
+  fs.writeFileSync(relPath, JSON.stringify(rel))
+  const tlPath = path.join(out, 'timeline.jsonl')
+  const first = JSON.parse(fs.readFileSync(tlPath, 'utf8').split('\n')[0])
+  first.type = 'epiphany'
+  first.date_confidence = 'guess'
+  fs.writeFileSync(tlPath, JSON.stringify(first) + '\n')
+  const report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.ok, false)
+  assert.ok(report.errors.some((e) => e.includes('schema')))
+  assert.ok(report.errors.some((e) => e.includes('relation 非法')))
+  assert.ok(report.errors.some((e) => e.includes('type 非法')))
+  assert.ok(report.errors.some((e) => e.includes('date_confidence 非法')))
+})
+
+test('compareOutputs reports overlap, relation agreement and quote integrity', () => {
+  const a = tmpDir()
+  const b = tmpDir()
+  runLens({ diaryDir: DEMO, outDir: a, configPath: CONFIG, write: true })
+  copyDir(a, b)
+
+  const relPath = path.join(b, 'relationships.json')
+  const rel = JSON.parse(fs.readFileSync(relPath, 'utf8'))
+  const mentor = rel.people.find((p) => p.name === '导师')
+  mentor.name = '陌生人'
+  mentor.aliases = ['陌生人']
+  const partner = rel.people.find((p) => p.name === '林夏')
+  partner.relation = 'friend'
+  fs.writeFileSync(relPath, JSON.stringify(rel, null, 2))
+
+  const out = compareOutputs({ aDir: a, bDir: b, diaryDir: DEMO })
+  const m = out.metrics
+  assert.equal(m.verify.a.ok, true)
+  assert.equal(m.verify.b.ok, true)
+  assert.equal(m.people.matched.length, 4)
+  assert.deepEqual(m.people.aOnly, ['导师'])
+  assert.deepEqual(m.people.bOnly, ['陌生人'])
+  const lm = m.people.matched.find((x) => x.a === '林夏')
+  assert.equal(lm.relationAgree, false)
+  assert.ok(out.markdown.includes('关系不一致'))
+  assert.equal(m.quoteIntegrity.aFailed, 0)
+})
+
+test('CLI verify exits 0 for a fresh run and 1 for a tampered output folder', () => {
+  const out = tmpDir()
+  const cli = path.join(ROOT, 'lib', 'cli.js')
+  execFileSync(process.execPath, [cli, 'run', '--in', DEMO, '--out', out, '--config', CONFIG], { encoding: 'utf8' })
+  const okOut = execFileSync(process.execPath, [cli, 'verify', '--in', DEMO, '--out', out], { encoding: 'utf8' })
+  assert.match(okOut, /校验：通过/)
+  fs.writeFileSync(path.join(out, 'timeline.jsonl'), '{"date":"2026-09-12","type":"nonsense"}\n')
+  let failed = false
+  try {
+    execFileSync(process.execPath, [cli, 'verify', '--in', DEMO, '--out', out], { encoding: 'utf8', stdio: 'pipe' })
+  } catch (e) {
+    failed = e.status === 1
+  }
+  assert.equal(failed, true)
+})

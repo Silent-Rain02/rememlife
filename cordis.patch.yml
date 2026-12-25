@@ -1,0 +1,5 @@
+# dsh-diary-lens bundle patch: offline diary lens tools for DeepSeek Harness 0.3.x.
+- insert:
+    - id: dsh-diary-lens
+      name: dsh-diary-lens
+      config: {}

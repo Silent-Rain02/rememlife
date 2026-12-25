@@ -1,0 +1,14 @@
+{
+  "schema": "diary-lens-config/v1",
+  "defaultYear": 2026,
+  "people": [
+    { "name": "林夏", "relation": "partner", "aliases": ["林夏"], "note": "虚构人物（演示用）" },
+    { "name": "妈妈", "relation": "family", "aliases": ["妈妈", "妈"], "note": "虚构人物（演示用）" },
+    { "name": "爸爸", "relation": "family", "aliases": ["爸爸"], "note": "虚构人物（演示用）" },
+    { "name": "周予安", "relation": "friend", "aliases": ["周予安"], "note": "虚构人物（演示用）" },
+    { "name": "导师", "relation": "other", "aliases": ["导师"], "note": "虚构人物（演示用）" }
+  ],
+  "edges": [
+    { "source": "妈妈", "target": "爸爸", "type": "partner", "dynamic": "虚构人物（演示用）" }
+  ]
+}

@@ -1,0 +1,5 @@
+node_modules/
+demo/output-rules/
+output/
+*.log
+.DS_Store

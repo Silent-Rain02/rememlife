@@ -1,0 +1,129 @@
+# dsh-diary-lens
+
+> 日记透镜：把个人日记（Markdown）整理成**可核对**的自我画像、人际关系图谱与时间线。
+> 离线、零依赖、不调用任何模型；每条结论都带原文引文，并可用内置 `verify` 逐字核对。
+> 第一入口是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）插件，同时也可作为通用 Agent Skill 或任意 shell 里的 CLI 使用。
+
+## 它做什么
+
+输入一批日记，输出五个文件：
+
+| 文件 | 说明 |
+|---|---|
+| `profile.md` | 10 节自我整理草稿：一页速览 / 生活坐标 / 情绪与压力 / 亲密关系模式 / 动机与需要 / 解释风格 / 自我叙事 / 支持网络 / 资源与应对 / 张力与未解决处。每条 `【事实/推断/待确认】` + 「原文引文」 + 出处文件 |
+| `relationships.json` | `schema: diary-lens/v1`：人物列表 + 关系边（用户→人物、人物↔人物），关系枚举 `partner / family / friend / classmate / colleague / other` |
+| `timeline.jsonl` | 事件时间线，枚举 `event / emotion / conflict / decision / routine / reflection`，带 `date_confidence` |
+| `open_questions.md` | 不确定与待确认清单（人物指代、姓名候选、近似日期、证据不足的小节、高危表达提醒） |
+| `run_meta.md` | 运行记录：引擎版本、输入规模、耗时、自查结果、已知薄弱点 |
+
+**它不做什么**：不联网、不上传日记、不调用模型；不做心理/医学诊断、不给任何人打分或贴临床标签；不写命令式建议（"你应该…"）。规则命中只是候选，结论由本人确认。
+
+## 安装
+
+### 1) DeepSeek Harness（首推）
+
+需要 dsh `0.3.0-rc.4` 及以上（`node --version` 建议 ≥ 22）。
+
+```bash
+# 本地源码链接（开发 / 未发布时）
+dsh plugin --profile web add link:"/绝对路径/dsh-diary-lens"
+
+# 发布到 npm 或 GitHub 之后（把 dsh-diary-lens 换成实际包名 / git 地址）
+dsh plugin --profile web add dsh-diary-lens
+```
+
+装好后重启 `dsh web --profile web`，会话里即可用三个工具：
+
+- `diary_lens_run`：`diary_dir` / `out_dir`（默认 `<diary_dir>/output-rules`）/ `config`（可选）
+- `diary_lens_verify`：`out_dir` / `diary_dir`
+- `diary_lens_compare`：`a_dir` / `b_dir` / `diary_dir`（可选）
+
+> dsh 的插件默认可能限制版本范围；若提示不兼容，按 dsh 的提示使用 `dsh plugin allow-version ... --accept-risk`（本插件依赖 `@deepseek-ai/dsh-tools >= 0.3.0-rc.4`）。
+
+### 2) 其他 Agent（Claude Code / WorkBuddy / Codex 等）
+
+把本仓库目录链接到 Agent 的技能目录（目录里有 `SKILL.md` 即会被识别）：
+
+```bash
+# WorkBuddy / Claude Code 用户级技能目录示例
+ln -s /path/to/dsh-diary-lens ~/.workbuddy/skills/dsh-diary-lens   # 或直接复制目录
+```
+
+也可以完全不用技能机制，直接让 Agent 跑 CLI：
+
+```bash
+node lib/cli.js run --in <日记目录> --out <输出目录>
+```
+
+### 3) 纯 CLI
+
+不需要安装依赖，`node >= 20` 即可：
+
+```bash
+node lib/cli.js init    --in <日记目录>                 # 生成人物候选配置
+node lib/cli.js run     --in <日记目录> --out <输出目录> [--config diary-lens.config.json]
+node lib/cli.js verify  --in <日记目录> --out <输出目录>
+node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out compare.md
+```
+
+## 快速演示（合成日记，不含真实数据）
+
+仓库自带 4 篇**虚构**日记 `demo/`，可直接跑：
+
+```bash
+npm run demo          # → demo/output-rules/
+npm run verify:demo   # 校验（引文逐字核对）
+npm test              # 9 个测试，全部离线
+```
+
+## 输出示例（节选）
+
+`profile.md`：
+
+```md
+## 4. 亲密关系模式
+
+- 【事实】伴侣相关表述（林夏）：提及 5 次，覆盖 3 篇（统计）
+- 【推断】亲密关系叙述中『寻求亲近/陪伴』类表述最多（3 条）；透镜：依恋理论，只作模式描述，不贴临床标签 —「她说下周要来看我，我嘴上说路太远别折腾」— `raw/01_2026.12.20｜冬至.md`
+```
+
+`timeline.jsonl` 一行：
+
+```json
+{"date":"2026-11-08","date_confidence":"exact","type":"conflict","summary":"昨天和林夏吵架了。","people":["p1"],"evidence":[{"file":"raw/02_2026.11.08.md","quote":"昨天和林夏吵架了"}]}
+```
+
+## 设计要点
+
+- **规则 + 引文，而非生成**：SVO 抽取全部来自规则词表（情绪/冲突/决策/反思/依恋/SDT/ABC/支持类型等），每条 `- 【事实/推断】… —「引文」— 文件`；`verify` 会把每条引文拿回原文做逐字匹配，并拦截临床标签与命令式措辞。
+- **三类陈述分开**：事实（原文直述/统计）、推断（理论透镜下的模式，标注了透镜名）、待确认（`open_questions.md`）。
+- **人物识别保守**：常见角色词（≥3 次）+ 姓氏候选（≥3 次且 ≥4 次社交语境命中，过滤常见词）；最终以 `diary-lens.config.json` 人工确认的结果为准，未纳入的候选写进 `open_questions.md`。
+- **理论透镜**：依恋理论（亲密关系模式）、自我决定论（自主/胜任/联结）、ABC 认知评价（解释风格）、叙事同一性（自我叙事）、社会支持与强弱关系（支持网络）。只作为"检索与表述框架"，不做诊断、不贴标签。
+- **日期解析**：`2026.12.25` / `2026年6月6日` / `20260720` / `12月25日` / 仅月份 → `exact` 或 `approx`；无日期沿用相邻篇并标记 `inferred`。
+- **对照模式**：`compare` 用来比较规则版和外部大模型版（人物匹配、关系一致性、时间线类型分布、profile 分节覆盖、引文完整性），便于判断外部 Agent 哪部分值得采纳、哪部分引文不实。
+
+## 目录
+
+```
+dsh-diary-lens/
+├── SKILL.md              # 通用 Agent 技能说明（WorkBuddy / Claude Code / Codex 等）
+├── README.md
+├── package.json          # dsh 插件元数据 + CLI bin
+├── cordis.patch.yml      # dsh 0.3.x bundle patch
+├── lib/
+│   ├── core.js           # 纯离线引擎：加载/人物/时间线/画像/校验/对照
+│   ├── lexicons.js       # 中文词表与理论透镜词集
+│   ├── cli.js            # node lib/cli.js init|run|verify|compare
+│   └── index.js          # dsh 插件入口：defineTool 三个工具
+├── docs/
+│   ├── SCHEMA.md         # 输出 schema（diary-lens/v1）与枚举
+│   └── LENSES.md         # 理论透镜与规则词表说明
+├── demo/                 # 虚构合成日记（4 篇）+ 配置，供演示与测试
+└── test/core.test.mjs    # node --test
+```
+
+## 隐私与边界
+
+- 日记是高度敏感的个人资料：工具**只读**输入目录，输出写到由你指定的位置；请勿把真实日记或输出提交到公开仓库 / issue。
+- 本工具是"自我整理"的机器草稿，不是心理评估，不含诊断、评分或人生建议；发现高危表达时只写一句"建议留意，需本人确认"。
+- MIT License。
