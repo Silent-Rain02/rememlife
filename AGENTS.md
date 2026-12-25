@@ -271,7 +271,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 | **P2 ✅** | R3 时间线大事化：只抽 `move / milestone / conflict / decision / relationship / other`，带 `title / period / major / why`；情绪/反思/日常不再抽取；真实日记 17 条；界面重做（类型筛选、时段/月份、编辑弹窗、「记一件大事」、自记/改过标记）；host `timelineEdit` + `lens-edits.json` 的 `timeline/timelineNew` | 真实日记 17 条（≤30），全部可一眼读懂；verify 0 错误 0 警告 |
 | **P3 ✅** | R4 我的画像叙述化 + 他者画像 + 引导问题（可选模型）；`personas.js` / `llm.js` / `personaGenerate` / `personaSave`；画像页与抽屉重做 | 21/21 测试；我的画像模型生成 6 节 + 5 问 + 4 对照；TA 的画像向导 3 问后生成并显示在卡片/抽屉；模型失败回退规则稿（测试覆盖） |
 | **P4 ✅** | R6 三种输入补齐：`recall.js` 固定话题（5 个 + 自写）+ 关键词追问、一次一问 ≤5 轮、跳过/先到这里；`chat.js` 解析 txt/csv/json；remote `recallNext/recallSave/chatImport/sourceArchive`；入口 A 顶栏「回忆一下」、B 抽屉「补一段回忆」、C「新建人物」→ 记一件小事（`peopleNew`）；「回忆」页来源卡片、记到时间线、撤掉到 `.trash` | 30/30 测试；临时演示库 CDP 走通：新建人物→5 轮问答→存访谈→弹「记到时间线」预填→存→聊天导入 3 条→回忆页/抽屉可见；真实库未写入任何演示内容 |
-| **P5** | R5 介绍页 / README 定稿、清理、推 GitHub | 用户给仓库名后 |
+| **P5 ⏳** | R5 介绍页 / README 定稿、清理、推 GitHub | 已交付 `docs/index.html`（单文件暗色介绍页 + `docs/screenshots/` 8 张 demo 截图，390/768/1440 三档无横向溢出，截图见 `DSH-Memory/40_日记/界面截图_20261225/`）；README 顶部与 `VISION.md` 已链接；待用户确认 GitHub 仓库名 / 公开 / Pages 后 push |
 
 ---
 
@@ -291,6 +291,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 - 真实记忆库尚未写入任何 `lens-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）；没有 `interviews/`、`chat/`；已写入 `lens-personas.json`：我的画像（模型 `paratera / GLM-4.5-Flash`，6 节 + 5 问 + 4 对照）+ 1 份他者画像（p1）。
 - P4 已落地（见 §6）：界面流程在临时演示库（`%TEMP%/dl8demo`，demo 副本）用 CDP 验证，真实库保持 18 篇 / 15 人 / 17 件大事 / sources 0；截图 `DSH-Memory/40_日记/界面截图_20261225/20–27`。
 - 模型通道：本机 `$DSH_HOME/diary-lens/llm.json` 指向 Paratera `GLM-4.5-Flash`（`thinking: "off"`，单次约 60–90 秒）；`{"mode":"dsh"}` 或删文件则走 dsh 默认模型；都没有则规则稿。
+- P5 介绍页：`docs/index.html` 内联全部 CSS/JS，无外部字体与 CDN；配图 `docs/screenshots/{memories,people,timeline,drawer,recall-wizard,recall-save,recall-topics,chat-import}.png` 全部裁自 P4 临时演示库（虚构人物：林夏 / 周予安 / 许知远 / 妈妈 / 爸爸 / 导师），不含真实日记与真实人名；页内 GitHub 链接暂按 `github.com/Silent-Rain02/dsh-diary-lens` 写，**仓库名未与用户确认**。P4 截图已归档 `DSH-Memory/40_日记/界面截图_20261225/20–28`。
 - 真实日记：18 篇 / 54,753 字；15 人 / 25 边 / **17 件大事**（迁徙 3、里程碑 6、冲突 8）/ 42 条规则画像 / 19 待确认 / 100 条引文核对通过。
 - 金标准：只收到 4 条关系确认（3 个名字更正、1 个普通人物保留）；问卷 `DSH-Memory/40_日记/金标准采集问卷_20261225.md`，模板 `金标准回答模板_20261225.json`。
 - **金标准的定位也要跟着新方向变**：以后「用户亲手编辑后的 `lens-edits.json`」本身就是金标准，不再追求 100% 引文匹配。

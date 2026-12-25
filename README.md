@@ -1,7 +1,7 @@
 # dsh-diary-lens
 
 > **Reconstruct Your Life**：把散落的日记、聊天和口述回忆，重建成一部**可编辑**、能对话的个人生活档案——人物卡片、关系图谱、只记大事的时间线、属于你自己的画像。
-> 产品概念与介绍页文案见 [`docs/VISION.md`](docs/VISION.md)；开发约定与后续路线见 [`AGENTS.md`](AGENTS.md)。
+> 介绍页（可直接开 GitHub Pages）：[`docs/index.html`](docs/index.html) ｜ 概念与文案：[`docs/VISION.md`](docs/VISION.md) ｜ 开发约定与后续路线：[`AGENTS.md`](AGENTS.md)。
 > 第一入口是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）插件，同时也可作为通用 Agent Skill 或任意 shell 里的 CLI 使用。当前离线规则版是这条路的底稿：零依赖、不调用模型；每条结论都带原文引文，可用内置 `verify` 逐字核对。
 
 ## 它做什么
@@ -156,6 +156,8 @@ dsh-diary-lens/
 │   ├── cli.js            # node lib/cli.js init|run|verify|compare
 │   └── index.js          # dsh 插件入口：3 个工具 + remote
 ├── docs/
+│   ├── index.html        # 介绍页（Reconstruct Your Life，单文件，可直接开 Pages）
+│   ├── screenshots/      # 介绍页用图（虚构 demo 库截取，已裁去窗口边框）
 │   ├── SCHEMA.md         # 输出 schema（diary-lens/v1）与枚举
 │   ├── LENSES.md         # 理论透镜与规则词表说明
 │   ├── PERSONA_PROMPTS.md # 画像提示词、补充问题与红线
