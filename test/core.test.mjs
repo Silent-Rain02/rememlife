@@ -159,6 +159,84 @@ test('compareOutputs reports overlap, relation agreement and quote integrity', (
   assert.equal(m.quoteIntegrity.aFailed, 0)
 })
 
+test('kinship aliases preceded by 她/他 are not attributed to the user\'s relative', () => {
+  const dir = tmpDir()
+  fs.mkdirSync(path.join(dir, 'raw'))
+  fs.writeFileSync(
+    path.join(dir, 'raw', '01_2026.12.01.md'),
+    '# 2026.12.01\n\n她妈妈昨天来了一趟，我妈妈今天打电话说周末包饺子。\n',
+  )
+  const cfg = path.join(dir, 'cfg.json')
+  fs.writeFileSync(cfg, JSON.stringify({
+    schema: 'diary-lens-config/v1',
+    defaultYear: 2026,
+    people: [{ name: '妈妈', aliases: ['妈妈'], relation: 'family' }],
+  }))
+  const r = runLens({ diaryDir: dir, outDir: path.join(dir, 'out'), configPath: cfg, write: true })
+  assert.equal(r.people.length, 1)
+  assert.match(r.people[0].summary, /提及 1 次/)
+})
+
+test('verifyOutput accepts null dates as "unknown" and heading-numbered open questions', () => {
+  const out = tmpDir()
+  runLens({ diaryDir: DEMO, outDir: out, configPath: CONFIG, write: true })
+
+  const relPath = path.join(out, 'relationships.json')
+  const rel = JSON.parse(fs.readFileSync(relPath, 'utf8'))
+  rel.people[0].first_seen = null
+  rel.people[0].last_seen = null
+  fs.writeFileSync(relPath, JSON.stringify(rel))
+  let report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.ok, true, JSON.stringify(report.errors))
+  assert.ok(report.warnings.some((w) => w.includes('日期不可考')))
+
+  rel.people[0].first_seen = '2026/09/12'
+  fs.writeFileSync(relPath, JSON.stringify(rel))
+  report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.ok, false)
+  assert.ok(report.errors.some((e) => e.includes('first_seen 非法')))
+
+  rel.people[0].first_seen = '2026-09-12'
+  rel.people[0].last_seen = '2026-12-20'
+  fs.writeFileSync(relPath, JSON.stringify(rel))
+
+  const oqPath = path.join(out, 'open_questions.md')
+  const headingQuestions = [
+    '# 不确定与待确认', '',
+    ...Array.from({ length: 8 }, (_, i) =>
+      i === 0
+        ? '## 01. 这一天到底发生了什么？\n\n可确认 —「今天是冬至，实验室的人难得凑齐」— `raw/01_2026.12.20｜冬至.md`\n'
+        : `## 0${i + 1}. 第 ${i + 1} 个待确认问题？\n\n可确认：无需引文。\n`,
+    ),
+  ].join('\n')
+  fs.writeFileSync(oqPath, headingQuestions)
+  report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.stats.openQuestions, 8)
+  assert.equal(report.ok, true, JSON.stringify(report.errors))
+
+  fs.writeFileSync(oqPath, headingQuestions.replace('今天是冬至', '这句话原文里绝对没有'))
+  report = verifyOutput({ outputDir: out, diaryDir: DEMO })
+  assert.equal(report.ok, false)
+  assert.ok(report.errors.some((e) => e.includes('open_questions.md 引用未在')))
+})
+
+test('compareOutputs does not merge names by substring, but lists them as hints', () => {
+  const a = tmpDir()
+  const b = tmpDir()
+  runLens({ diaryDir: DEMO, outDir: a, configPath: CONFIG, write: true })
+  copyDir(a, b)
+  const relPath = path.join(b, 'relationships.json')
+  const rel = JSON.parse(fs.readFileSync(relPath, 'utf8'))
+  const person = rel.people.find((p) => p.name === '林夏')
+  person.name = '林夏的朋友'
+  person.aliases = ['林夏的朋友']
+  fs.writeFileSync(relPath, JSON.stringify(rel, null, 2))
+  const m = compareOutputs({ aDir: a, bDir: b, diaryDir: DEMO }).metrics
+  assert.ok(!m.people.matched.some((x) => x.a === '林夏'))
+  assert.ok(m.people.bOnly.includes('林夏的朋友'))
+  assert.deepEqual(m.people.containmentHints, [['林夏', '林夏的朋友']])
+})
+
 test('CLI verify exits 0 for a fresh run and 1 for a tampered output folder', () => {
   const out = tmpDir()
   const cli = path.join(ROOT, 'lib', 'cli.js')

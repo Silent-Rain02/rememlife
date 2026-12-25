@@ -1,6 +1,6 @@
 {
   "name": "dsh-diary-lens",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Offline diary lens for DeepSeek Harness (and any agent): turn personal diary Markdown into an auditable self-portrait, relationships graph and timeline, with verbatim-quote verification. No network, no model calls, no diagnosis.",
   "type": "module",
   "main": "lib/index.js",

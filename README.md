@@ -73,7 +73,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 ```bash
 npm run demo          # → demo/output-rules/
 npm run verify:demo   # 校验（引文逐字核对）
-npm test              # 9 个测试，全部离线
+npm test              # 13 个测试，全部离线
 ```
 
 ## 输出示例（节选）
