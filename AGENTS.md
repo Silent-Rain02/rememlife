@@ -285,7 +285,7 @@ lib/index.js：3 个 tool（rememlife_*）+ typert remote rememlife{get,run,conf
 
 ---
 
-## 8. 已知现状（2026-12-25 23:55）
+## 8. 已知现状（2026-12-26 04:10）
 
 - 版本 0.3.0（RememLife 改名版）；`node --test` 30/30（`core` 时间线大事 + `edits` 编辑层 + `personas` 画像 + `recall` 回忆 + `chat` 聊天 + 前端禁用词/契约断言）。
 - 真实记忆库尚未写入任何 `rememlife-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）；没有 `interviews/`、`chat/`；已写入 `rememlife-personas.json`：我的画像（模型 `paratera / GLM-4.5-Flash`，6 节 + 5 问 + 4 对照）+ 1 份他者画像（p1）。
@@ -295,3 +295,4 @@ lib/index.js：3 个 tool（rememlife_*）+ typert remote rememlife{get,run,conf
 - 真实日记：18 篇 / 54,753 字；15 人 / 25 边 / **17 件大事**（迁徙 3、里程碑 6、冲突 8）/ 42 条规则画像 / 19 待确认 / 100 条引文核对通过。
 - 金标准：只收到 4 条关系确认（3 个名字更正、1 个普通人物保留）；问卷 `DSH-Memory/40_日记/金标准采集问卷_20261225.md`，模板 `金标准回答模板_20261225.json`。
 - **金标准的定位也要跟着新方向变**：以后「用户亲手编辑后的 `rememlife-edits.json`」本身就是金标准，不再追求 100% 引文匹配。
+- 关系图谱弹性物理（2026-12-26）：`lib/client.js` 的 `computeLayout` 改用真正的力导向平衡解（斥力 + 连线弹簧 + 向心 + 碰撞，ring 种子松弛到速度阈值），与拖拽共用同一套 `FORCE` 参数和 `simTick`；拖住任一节点（含「我」）时 `rAF` 循环按弹簧物理实时演算，周围节点带过冲回弹，松手后被拖节点停在落点、其余节点阻尼回稳（约 1–1.5 s）；`重置视图` 回到初始平衡布局；力整体放大 6×、摩擦 0.88（平衡不变，约 3 成过冲 + 快速收敛）。
