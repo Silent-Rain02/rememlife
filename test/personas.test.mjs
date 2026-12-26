@@ -78,7 +78,7 @@ test('self persona: model path, answers folded in, user edit wins, regeneration 
   try {
     setLlmCaller(fakeLlm(() => JSON.stringify(modelSelf())))
     const answers = [{ q: '做重要决定时，你更常靠什么？', a: '先自己消化再问人' }, { q: '跳过的一题', a: '' }]
-    const res = await generateSelfPersona({ answers })
+    const res = await generateSelfPersona({ answers, allowModel:true })
     assert.equal(res.ok, true)
     assert.equal(res.source, 'model')
     assert.equal(res.provider, 'fake / GLM-test')
@@ -102,7 +102,7 @@ test('self persona: model path, answers folded in, user edit wins, regeneration 
     assert.equal(readPersonas(diary).self.sections[0].title, '我自己写的')
 
     // with force -> replaced; answers default to the ones stored earlier
-    const forced = await generateSelfPersona({ force: true })
+    const forced = await generateSelfPersona({ force: true, allowModel:true })
     assert.equal(forced.ok, true)
     assert.equal(forced.source, 'model')
     assert.equal(forced.persona.edited, false)
@@ -123,7 +123,7 @@ test('self persona: model output hitting red lines falls back to rule draft and 
     setLlmCaller(fakeLlm(() => JSON.stringify({
       sections: [{ title: '我是谁', body: '你是典型的焦虑型依恋，你应该学会放下。' }], questions: [], decisions: [],
     })))
-    const res = await generateSelfPersona({})
+    const res = await generateSelfPersona({allowModel:true})
     assert.equal(res.ok, true)
     assert.equal(res.source, 'rule')
     assert.match(res.modelError, /红线/)
@@ -156,7 +156,7 @@ test('person persona: optional generation, model or rule, edits persist, bad id 
 
     // model path + answers
     setLlmCaller(fakeLlm(() => JSON.stringify({ body: `${person.name} 是那种嘴上不饶人、遇事却会先站到你这边的人。`, howToGetAlong: '有分歧时，过一会儿再找 TA 聊，通常比当场争清楚更顺。' })))
-    const r2 = await generatePersonPersona({ id: person.id, answers: [{ q: '你们更多是哪种相处？', a: '能说心里话' }], force: true })
+    const r2 = await generatePersonPersona({ id: person.id, answers: [{ q: '你们更多是哪种相处？', a: '能说心里话' }], force: true, allowModel:true })
     assert.equal(r2.ok, true)
     assert.equal(r2.source, 'model')
     assert.equal(r2.persona.body, `${person.name} 是那种嘴上不饶人、遇事却会先站到你这边的人。`)
@@ -170,10 +170,22 @@ test('person persona: optional generation, model or rule, edits persist, bad id 
     const blocked = await generatePersonPersona({ id: person.id })
     assert.equal(blocked.needConfirm, true)
     assert.equal(readPersonas(diary).people[person.id].body, '我自己写的一段。')
-    const forced = await generatePersonPersona({ id: person.id, force: true })
+    const forced = await generatePersonPersona({ id: person.id, force: true, allowModel:true })
     assert.equal(forced.persona.edited, false)
     assert.equal(forced.persona.source, 'model')
   } finally {
     setLlmCaller(null)
   }
+})
+
+test('both persona requests stay local unless model use is explicitly requested', async()=>{
+  setup()
+  let calls=0
+  try {
+    setLlmCaller(fakeLlm(()=>{calls++;throw new Error('not expected')}))
+    assert.equal((await generateSelfPersona({})).source,'rule')
+    const p=buildSnapshot().people[0]
+    assert.equal((await generatePersonPersona({id:p.id,allowModel:'true'})).source,'rule')
+    assert.equal(calls,0)
+  } finally {setLlmCaller(null)}
 })
