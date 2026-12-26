@@ -106,11 +106,11 @@ DeepSeek Harness 网页 / 桌面端左下角点 **RememLife**，打开全屏覆�
 需要 dsh `0.3.0-rc.4` 及以上（建议 Node ≥ 22）。
 
 ```bash
-# 本地源码链接
-dsh plugin --profile web add link:"/绝对路径/dsh-rememlife"
+# 1) 先把仓库放到本地
+git clone https://github.com/Silent-Rain02/rememlife.git
 
-# 或发布到 GitHub / npm 后按实际名称安装（当前可 clone 本仓库到本地，再用 link: 指过去）
-dsh plugin --profile web add dsh-rememlife
+# 2) 链接到 dsh 的 web profile
+dsh plugin --profile web add link:"/绝对路径/rememlife"
 ```
 
 装好后重启 `dsh --profile web`，会话里即可用三个工具：
