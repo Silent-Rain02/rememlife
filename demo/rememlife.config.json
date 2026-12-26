@@ -1,5 +1,5 @@
 {
-  "schema": "diary-lens-config/v1",
+  "schema": "rememlife-config/v1",
   "defaultYear": 2026,
   "people": [
     { "name": "林夏", "relation": "partner", "aliases": ["林夏"], "note": "虚构人物（演示用）" },

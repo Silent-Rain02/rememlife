@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
-const CONFIG = path.join(DEMO, 'diary-lens.config.json')
+const CONFIG = path.join(DEMO, 'rememlife.config.json')
 
 test('dsh plugin registers three tools and runs them', async (t) => {
   let mod
@@ -19,13 +19,13 @@ test('dsh plugin registers three tools and runs them', async (t) => {
   }
   const registered = []
   mod.apply({ tools: { register: (tool) => registered.push(tool) } })
-  assert.deepEqual(registered.map((x) => x.name), ['diary_lens_run', 'diary_lens_verify', 'diary_lens_compare'])
+  assert.deepEqual(registered.map((x) => x.name), ['rememlife_run', 'rememlife_verify', 'rememlife_compare'])
   for (const tool of registered) {
     for (const spec of Object.values(tool.parameters)) {
       assert.ok(spec.required === undefined || spec.required === true, 'optional params must omit required')
     }
   }
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'diary-lens-plugin-'))
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-plugin-'))
   const runText = await registered[0].execute({ diary_dir: DEMO, out_dir: out, config: CONFIG })
   assert.match(String(runText), /verify=pass/)
   const verifyText = await registered[1].execute({ out_dir: out, diary_dir: DEMO })
@@ -37,10 +37,10 @@ test('dsh plugin registers three tools and runs them', async (t) => {
 test('client bundle contract matches package name and remote namespace', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   const src = fs.readFileSync(path.join(ROOT, 'lib/client.js'), 'utf8')
-  assert.equal(pkg.name, 'dsh-diary-lens')
-  assert.match(src, /window\.__ModuleLoader__\.load\(\{\s*\n\s*id: 'dsh-diary-lens'/)
-  assert.match(src, /var REMOTE_PACKAGE = 'dsh-diary-lens'/)
-  assert.match(src, /var REMOTE_NAMESPACE = 'diaryLens'/)
+  assert.equal(pkg.name, 'dsh-rememlife')
+  assert.match(src, /window\.__ModuleLoader__\.load\(\{\s*\n\s*id: 'dsh-rememlife'/)
+  assert.match(src, /var REMOTE_PACKAGE = 'dsh-rememlife'/)
+  assert.match(src, /var REMOTE_NAMESPACE = 'rememlife'/)
   assert.match(src, /function unwrap\(/)
   assert.match(src, /exports\.inject = \['slots', 'remote'\]/)
   assert.match(src, /sidebar\.footer\.action/)

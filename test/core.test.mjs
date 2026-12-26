@@ -9,9 +9,9 @@ import { buildTimeline, compareOutputs, detectNameCandidates, loadDiary, parseDa
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
-const CONFIG = path.join(DEMO, 'diary-lens.config.json')
+const CONFIG = path.join(DEMO, 'rememlife.config.json')
 
-function tmpDir(prefix = 'diary-lens-') {
+function tmpDir(prefix = 'rememlife-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
 }
 
@@ -89,7 +89,7 @@ test('runLens writes five files that pass verification', () => {
     assert.ok(fs.existsSync(path.join(out, f)), `missing ${f}`)
   }
   const rel = JSON.parse(fs.readFileSync(path.join(out, 'relationships.json'), 'utf8'))
-  assert.equal(rel.schema, 'diary-lens/v1')
+  assert.equal(rel.schema, 'rememlife/v1')
   assert.ok(rel.people.every((p) => p.evidence.length >= 1))
   assert.ok(rel.edges.some((e) => e.source === 'user' && e.type === 'partner'))
   const lines = fs.readFileSync(path.join(out, 'timeline.jsonl'), 'utf8').trim().split('\n')
@@ -179,7 +179,7 @@ test('kinship aliases preceded by 她/他 are not attributed to the user\'s rela
   )
   const cfg = path.join(dir, 'cfg.json')
   fs.writeFileSync(cfg, JSON.stringify({
-    schema: 'diary-lens-config/v1',
+    schema: 'rememlife-config/v1',
     defaultYear: 2026,
     people: [{ name: '妈妈', aliases: ['妈妈'], relation: 'family' }],
   }))

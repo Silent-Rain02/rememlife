@@ -14,14 +14,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
 
 function setup() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'diary-lens-personas-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-personas-'))
   const home = path.join(tmp, 'dsh-home')
   const diary = path.join(tmp, 'diary')
   fs.mkdirSync(home, { recursive: true })
   fs.cpSync(DEMO, diary, { recursive: true })
   process.env.DSH_HOME = home
   const outDir = path.join(diary, 'output-rules')
-  const configPath = path.join(diary, 'diary-lens.config.json')
+  const configPath = path.join(diary, 'rememlife.config.json')
   runLens({ diaryDir: diary, outDir, configPath, write: true })
   saveState({ diaryDir: diary, outDir, configPath })
   return { tmp, home, diary, outDir, configPath }
@@ -39,7 +39,7 @@ const fakeLlm = (text, model = 'GLM-test') => ({
   call: async () => ({ text: typeof text === 'function' ? text() : text, model }),
 })
 
-test('self persona: rule draft works offline, lands in lens-personas.json, no diagnosis/advice wording', async () => {
+test('self persona: rule draft works offline, lands in rememlife-personas.json, no diagnosis/advice wording', async () => {
   const { diary } = setup()
   setLlmCaller(null)
   const snap0 = buildSnapshot()
@@ -61,10 +61,10 @@ test('self persona: rule draft works offline, lands in lens-personas.json, no di
   }
   for (const q of res.persona.questions) assert.equal(findForbidden(q), '')
   // persisted in the diary folder, not in output-rules
-  assert.ok(fs.existsSync(path.join(diary, 'lens-personas.json')))
-  assert.equal(fs.existsSync(path.join(diary, 'output-rules', 'lens-personas.json')), false)
+  assert.ok(fs.existsSync(path.join(diary, 'rememlife-personas.json')))
+  assert.equal(fs.existsSync(path.join(diary, 'output-rules', 'rememlife-personas.json')), false)
   const onDisk = readPersonas(diary)
-  assert.equal(onDisk.schema, 'diary-lens-personas/v1')
+  assert.equal(onDisk.schema, 'rememlife-personas/v1')
   assert.equal(onDisk.self.source, 'rule')
   // snapshot exposes it
   const snap = buildSnapshot()
@@ -110,7 +110,7 @@ test('self persona: model path, answers folded in, user edit wins, regeneration 
     assert.equal(forced.persona.extras[0].a, '先自己消化再问人')
 
     // re-running the rule engine does not touch personas
-    runLens({ diaryDir: diary, outDir: path.join(diary, 'output-rules'), configPath: path.join(diary, 'diary-lens.config.json'), write: true })
+    runLens({ diaryDir: diary, outDir: path.join(diary, 'output-rules'), configPath: path.join(diary, 'rememlife.config.json'), write: true })
     assert.equal(readPersonas(diary).self.sections[0].title, SIX[0])
   } finally {
     setLlmCaller(null)

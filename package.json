@@ -1,11 +1,11 @@
 {
-  "name": "dsh-diary-lens",
-  "version": "0.2.0",
-  "description": "Diary Lens for DeepSeek Harness: offline, auditable self-portrait, relationship graph and timeline from personal diaries — person cards, graph view, timeline, evidence-quoted profile; also usable as a plain skill/CLI.",
+  "name": "dsh-rememlife",
+  "version": "0.3.0",
+  "description": "RememLife — Reconstruct Your Life. An editable personal memory archive for DeepSeek Harness built from diaries, chat logs and guided recollections: person cards, relationship graph, major-events timeline and self portrait, with verbatim-evidence rules and optional model personas. Also usable as a plain skill/CLI.",
   "type": "module",
   "main": "lib/index.js",
   "bin": {
-    "diary-lens": "lib/cli.js"
+    "rememlife": "lib/cli.js"
   },
   "exports": {
     ".": "./lib/index.js",

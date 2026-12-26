@@ -11,14 +11,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
 
 function setup() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'diary-lens-edits-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-edits-'))
   const home = path.join(tmp, 'dsh-home')
   const diary = path.join(tmp, 'diary')
   fs.mkdirSync(home, { recursive: true })
   fs.cpSync(DEMO, diary, { recursive: true })
   process.env.DSH_HOME = home
   const outDir = path.join(diary, 'output-rules')
-  const configPath = path.join(diary, 'diary-lens.config.json')
+  const configPath = path.join(diary, 'rememlife.config.json')
   runLens({ diaryDir: diary, outDir, configPath, write: true })
   saveState({ diaryDir: diary, outDir, configPath })
   return { tmp, home, diary, outDir, configPath }
@@ -70,7 +70,7 @@ test('person edits override rule output, survive a re-run, and live in the diary
   assert.equal(readEdits(diary).people[id].source, 'user')
 
   // Re-run the rule engine: the output is regenerated, edits must remain.
-  runLens({ diaryDir: diary, outDir: path.join(diary, 'output-rules'), configPath: path.join(diary, 'diary-lens.config.json'), write: true })
+  runLens({ diaryDir: diary, outDir: path.join(diary, 'output-rules'), configPath: path.join(diary, 'rememlife.config.json'), write: true })
   const again = buildSnapshot().people.find((x) => x.id === id)
   assert.equal(again.name, '测试改名')
   assert.equal(again.tagline, '一句话说清 TA 是谁')

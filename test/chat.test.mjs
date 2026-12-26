@@ -12,14 +12,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
 
 function setup() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'diary-lens-chat-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-chat-'))
   const home = path.join(tmp, 'dsh-home')
   const diary = path.join(tmp, 'diary')
   fs.mkdirSync(home, { recursive: true })
   fs.cpSync(DEMO, diary, { recursive: true })
   process.env.DSH_HOME = home
   const outDir = path.join(diary, 'output-rules')
-  const configPath = path.join(diary, 'diary-lens.config.json')
+  const configPath = path.join(diary, 'rememlife.config.json')
   runLens({ diaryDir: diary, outDir, configPath, write: true })
   saveState({ diaryDir: diary, outDir, configPath })
   return { tmp, home, diary, outDir }
@@ -111,7 +111,7 @@ test('chatImport writes chat/ notes, enters the lens, and reports matched people
   assert.equal(r.snapshot.verify.ok, true)
 
   // Re-run keeps the imported note and the snapshot source.
-  runLens({ diaryDir: diary, outDir: path.join(diary, 'output-rules'), configPath: path.join(diary, 'diary-lens.config.json') })
+  runLens({ diaryDir: diary, outDir: path.join(diary, 'output-rules'), configPath: path.join(diary, 'rememlife.config.json') })
   const again = buildSnapshot()
   assert.ok(again.sources.some((s) => s.file === r.file))
   assert.ok(fs.existsSync(path.join(diary, r.file)))

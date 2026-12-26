@@ -1,6 +1,6 @@
-# 输出结构（schema `diary-lens/v1`）
+# 输出结构（schema `rememlife/v1`）
 
-`diary-lens run` 与外部 Agent 的处理提示词使用同一套文件名与字段，便于 `compare` 对照。
+`rememlife run` 与外部 Agent 的处理提示词使用同一套文件名与字段，便于 `compare` 对照。
 本文件是字段与枚举的唯一约定。
 
 ## 目录
@@ -21,9 +21,9 @@
   raw/*.md | *.txt          原始日记（可配 manifest.json）
   interviews/*.md           口述回忆（source: recall）
   chat/*.md                 导入的聊天记录（source: chat）
-  lens-edits.json           用户编辑（不进 output-rules）
-  lens-personas.json        画像
-  diary-lens.config.json    已确认人物/关系配置
+  rememlife-edits.json           用户编辑（不进 output-rules）
+  rememlife-personas.json        画像
+  rememlife.config.json    已确认人物/关系配置
 ```
 
 - 三处都是可选目录，按上表顺序读入，`evidence.file` 分别是 `raw/…`、`interviews/…`、`chat/…`；没有 `raw/` 时退回平铺目录。
@@ -35,9 +35,9 @@
 
 ```json
 {
-  "schema": "diary-lens/v1",
+  "schema": "rememlife/v1",
   "generated_at": "2026-12-25T12:44:25.000Z",
-  "generator": "diary-lens-rules/0.1.1",
+  "generator": "rememlife-rules/0.1.1",
   "people": [
     {
       "id": "p1",
@@ -93,7 +93,7 @@
 | `people` | 人物 id 数组，可为空 | 涉及人物 |
 | `evidence` | 至少 1 条 `{file, quote}` | 溯源用；`quote` ≤ 40 字，界面不再直接贴出 |
 
-界面 `timeline` 视图还会合并用户编辑（§ 用户编辑 `lens-edits.json` 的 `timeline` / `timelineNew`），以及隐藏 `emotion / reflection / routine / event / goal` 类型的旧条目。
+界面 `timeline` 视图还会合并用户编辑（§ 用户编辑 `rememlife-edits.json` 的 `timeline` / `timelineNew`），以及隐藏 `emotion / reflection / routine / event / goal` 类型的旧条目。
 
 ## profile.md
 
@@ -128,11 +128,11 @@
 
 引擎版本 / 是否用模型 / 输入规模 / 耗时 / 输出字数 / 自查结果 / 已知薄弱点。
 
-## 配置文件 `diary-lens.config.json`
+## 配置文件 `rememlife.config.json`
 
 ```json
 {
-  "schema": "diary-lens-config/v1",
+  "schema": "rememlife-config/v1",
   "defaultYear": 2026,
   "minRoleMentions": 3,
   "maxNameCandidates": 12,
@@ -156,7 +156,7 @@
 | 检查 | 级别 |
 |---|---|
 | 五个文件中的四个（不含 `run_meta.md`）存在 | error |
-| `relationships.json` 合法 JSON / `schema == diary-lens/v1` | error |
+| `relationships.json` 合法 JSON / `schema == rememlife/v1` | error |
 | relation / type / date_confidence / timeline type 枚举合法 | error |
 | 所有 evidence 的 `quote` 在对应文件（去空白后）逐字存在 | error |
 | `profile.md` 二级小节 ≥ 10；每条有标签、有引文（统计条目除外） | error |
@@ -166,13 +166,13 @@
 
 > 引文匹配忽略空白差异（`\s+` 折叠），其余逐字比较；带省略号 `…` 的引文跳过核对（仅 warning 逻辑不检查）。
 
-## 用户编辑：`<diaryDir>/lens-edits.json`（schema `diary-lens-edits/v1`）
+## 用户编辑：`<diaryDir>/rememlife-edits.json`（schema `rememlife-edits/v1`）
 
 覆盖规则引擎输出，但**不改** `output-rules/` 原件；重跑 `runLens` 不会动它。字段出现即覆盖（空串也算），未出现则沿用规则值。
 
 ```json
 {
-  "schema": "diary-lens-edits/v1",
+  "schema": "rememlife-edits/v1",
   "people": {
     "p5": {
       "name": "林夏",
@@ -205,7 +205,7 @@
 | `events` | ≤ 40 条；`{id, period≤40, title≤120, detail≤400}`，全空的行丢弃 | 一起经历的事：时间/时段 + 一句话 |
 | `hidden` | 布尔 | 预留（暂不参与渲染） |
 
-写入入口：Web 面板编辑 → typert remote `diaryLens.edit({ id, patch })` → `savePersonEdit()`（`lib/ui-data.js`）。返回 `{ ok, id, person, snapshot }`，失败 `{ ok: false, message }`。
+写入入口：Web 面板编辑 → typert remote `rememlife.edit({ id, patch })` → `savePersonEdit()`（`lib/ui-data.js`）。返回 `{ ok, id, person, snapshot }`，失败 `{ ok: false, message }`。
 
 `peopleNew` 存用户「新建人物」建出的卡片（规则引擎不认识的人物）：
 
@@ -233,13 +233,13 @@
 - `timelineNew` 存用户自己补记的大事（`custom: true`，界面标「自记」）；删除即 `hidden: true`。
 - 时段输入会规范化：`2026.6` → `2026-06`，`2026.06~2026.08` → `2026-06..2026-08`。
 
-## 画像：`lens-personas.json`（已实现，schema `diary-lens-personas/v1`）
+## 画像：`rememlife-personas.json`（已实现，schema `rememlife-personas/v1`）
 
 放在日记目录下（跟记忆走、可迁移/备份；不写 `output-rules/`；不进 git）。
 
 ```json
 {
-  "schema": "diary-lens-personas/v1",
+  "schema": "rememlife-personas/v1",
   "self": {
     "generatedAt": "2026-12-25T14:44:00.000Z",
     "updatedAt": "",

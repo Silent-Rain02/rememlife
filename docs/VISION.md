@@ -1,4 +1,4 @@
-# Reconstruct Your Life · 日记透镜（Diary Lens）
+# Reconstruct Your Life · RememLife（RememLife）
 
 > 过去的日子正在变模糊。在 personal agent 时代，让你留下的日记、聊天和随口讲起的回忆，重新变成一部可以看、可以改、可以对话的个人生活档案。
 
@@ -48,8 +48,8 @@
 
 ## English one-liner
 
-**Reconstruct Your Life** — Diary Lens turns scattered diaries, chat logs and spoken recollections into a living, editable personal archive: people cards, a relationship graph, a timeline of what mattered, and a self-portrait you own and can rewrite. It does not diagnose, score, or decide for you. It helps you remember, connect, and make sense of your own life.
+**Reconstruct Your Life** — RememLife turns scattered diaries, chat logs and spoken recollections into a living, editable personal archive: people cards, a relationship graph, a timeline of what mattered, and a self-portrait you own and can rewrite. It does not diagnose, score, or decide for you. It helps you remember, connect, and make sense of your own life.
 
 ---
 
-*介绍页成稿见 [`index.html`](index.html)（单文件，可直接作为 GitHub Pages 首页；配图在 `screenshots/`，均为虚构 demo 库截取，已裁去窗口边框）。主色沿用产品暗色界面（暖靛蓝 `#6366f1` / 玫红 `#f43f5e` / 琥珀 `#f59e0b`）。*
+*对外介绍页就是 README（GitHub 上直接渲染的 [`README.md`](../README.md)）；配图在 `docs/screenshots/`，均为虚构 demo 库截取。产品名：**RememLife**（remember + life）。主色沿用产品暗色界面（暖靛蓝 `#6366f1` / 玫红 `#f43f5e` / 琥珀 `#f59e0b`）。*

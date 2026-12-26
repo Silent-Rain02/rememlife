@@ -12,14 +12,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
 
 function setup() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'diary-lens-recall-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-recall-'))
   const home = path.join(tmp, 'dsh-home')
   const diary = path.join(tmp, 'diary')
   fs.mkdirSync(home, { recursive: true })
   fs.cpSync(DEMO, diary, { recursive: true })
   process.env.DSH_HOME = home
   const outDir = path.join(diary, 'output-rules')
-  const configPath = path.join(diary, 'diary-lens.config.json')
+  const configPath = path.join(diary, 'rememlife.config.json')
   runLens({ diaryDir: diary, outDir, configPath, write: true })
   saveState({ diaryDir: diary, outDir, configPath })
   return { tmp, home, diary, outDir }
@@ -179,7 +179,7 @@ test('new person card + person-bound recall + suggestion + archive (revertible)'
 })
 
 test('note markdown is readable and front matter parses on load', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'diary-lens-note-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-note-'))
   const topic = HOME_TOPICS[0]
   const md = buildRecallNote({
     topic,

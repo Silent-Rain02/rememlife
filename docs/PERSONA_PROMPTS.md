@@ -60,7 +60,7 @@
 
 | 顺序 | 通道 | 配置 |
 |---|---|---|
-| 1 | OpenAI 兼容接口（免费云端 `GLM-4.5-Flash` 等） | `$DSH_HOME/diary-lens/llm.json`：`{baseUrl, apiKey, model, provider?, thinking?: "off"}`；或环境变量 `PARATERA_API_KEY` |
+| 1 | OpenAI 兼容接口（免费云端 `GLM-4.5-Flash` 等） | `$DSH_HOME/rememlife/llm.json`：`{baseUrl, apiKey, model, provider?, thinking?: "off"}`；或环境变量 `PARATERA_API_KEY` |
 | 2 | dsh 配置的默认模型（正式版） | `llm.json` 写 `{"mode":"dsh"}` 或删掉该文件；host 用 `ctx.llm.prepareCall` + `ctx.agentDefaultModel.currentSelection()` |
 | 3 | 规则底稿 | 以上都没有或调用失败 |
 

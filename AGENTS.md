@@ -1,7 +1,7 @@
-# AGENTS.md · dsh-diary-lens 开发指引
+# AGENTS.md · dsh-rememlife 开发指引
 
 > 给任何接手这个仓库的会话（人或 AI）。**先读完这一页，再动手。**
-> 最后更新：2026-12-25 23:55 ｜ 版本 0.2.0（未发版；最新提交见 git log）
+> 最后更新：2026-12-26 00:55 ｜ 版本 0.3.0（已改名 RememLife；最新提交见 git log）
 
 ---
 
@@ -15,7 +15,7 @@
 - 价值不在「引文对得准」，而在**回忆被重新组织、被看见、被想清楚**。
 - 面向个人 agent 时代：agent 帮人记住并整理，**人保留最终解释权**。
 
-对外介绍页文案见 [`docs/VISION.md`](docs/VISION.md)。
+对外介绍页就是 [`README.md`](README.md)（GitHub 渲染），概念底稿与文案在 [`docs/VISION.md`](docs/VISION.md)。
 
 ---
 
@@ -23,12 +23,12 @@
 
 | 东西 | 在哪 | 进 git？ |
 |---|---|---|
-| dsh 插件（host + web client）、CLI、SKILL.md、docs、demo | 本仓库 `dsh-plugins/dsh-diary-lens/` | ✅ 是 |
+| dsh 插件（host + web client）、CLI、SKILL.md、docs、demo | 本仓库 `dsh-plugins/dsh-rememlife/` | ✅ 是 |
 | 真实日记、配置、输出、金标准问答、截图 | `C:/Users/29245/WorkBuddy/DSH-Memory/40_日记/` | ❌ 否（隐私） |
-| 运行时状态（目录、待确认标记、用户编辑、偏好） | `$DSH_HOME/diary-lens/`（本机 `~/.dsh/diary-lens/`） | ❌ 否 |
+| 运行时状态（目录、待确认标记、用户编辑、偏好） | `$DSH_HOME/rememlife/`（本机 `~/.dsh/rememlife/`） | ❌ 否 |
 
 - **一个标准仓库**：dsh 插件 + CLI + Agent Skill 全在这里，单一 package、单一版本号，别拆子包。
-- 尚未推 GitHub（待用户定仓库名 / 账号）。
+- GitHub：`https://github.com/Silent-Rain02/rememlife`（public，main 分支；2026-12-26 首次推送）。
 - 另外两个插件 `dsh-agent-cockpit`、`dsh-memory-vault` 由并行 agent 开发，不在本仓库，**不要动**。
 - 真实数据：18 篇日记 / 54,753 字。仓库里只有 `demo/` 的 4 篇虚构日记，**不要**把真实日记片段写进仓库、测试或提交信息。
 
@@ -39,10 +39,10 @@ raw/*.md（日记）──┐
 interviews/*.md ─┼─→ loadDiary ─→ 规则引擎 core.js ─→ outDir/{profile.md, relationships.json, timeline.jsonl, open_questions.md}
 chat/*.md ───────┘                                       │
 （聊天/口述写入后自动重跑）                                  ├─→ ui-data.buildSnapshot()（合并 edits / personas / sources）
-lens-edits.json（用户编辑，含 people / timeline / peopleNew）─┤          │
-lens-personas.json（画像）────────────────────────────────┘          ▼
-                                                    client.js（侧栏「日记透镜」→ shell.overlay 六个标签页：人物/图谱/时间线/回忆/画像/待确认）
-lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,configure,review,edit,timelineEdit,personaGenerate,personaSave,recallNext,recallSave,chatImport,sourceArchive}
+rememlife-edits.json（用户编辑，含 people / timeline / peopleNew）─┤          │
+rememlife-personas.json（画像）────────────────────────────────┘          ▼
+                                                    client.js（侧栏「RememLife」→ shell.overlay 六个标签页：人物/图谱/时间线/回忆/画像/待确认）
+lib/index.js：3 个 tool（rememlife_*）+ typert remote rememlife{get,run,configure,review,edit,timelineEdit,personaGenerate,personaSave,recallNext,recallSave,chatImport,sourceArchive}
 ```
 
 ### 1.2 文件职责
@@ -51,11 +51,11 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 |---|---|---|
 | `lib/core.js` | 规则引擎：`loadDiary` / `buildRelationships` / `buildTimeline` / `buildProfile` / `runLens` / `verifyOutput` / `compareOutputs` | 纯函数、零依赖；`runLens` 只写 outDir，**不许碰用户编辑** |
 | `lib/lexicons.js` | 词表（情绪/冲突/决定/透镜词…） | 改词表跑 `npm test` |
-| `lib/ui-data.js` | 纯 Node 数据层：state、reviews、**edits**、personas、sources、`buildSnapshot`、`DiaryLensService`（含 persona / recall / chat / archive 方法） | 不 import dsh；可单测、可被其他 host 复用 |
+| `lib/ui-data.js` | 纯 Node 数据层：state、reviews、**edits**、personas、sources、`buildSnapshot`、`RememLifeService`（含 persona / recall / chat / archive 方法） | 不 import dsh；可单测、可被其他 host 复用 |
 | `lib/recall.js` | 口述回忆：固定话题 + 关键词追问（≤5 轮）、写 `interviews/`、`archiveSource` 移到 `.trash/` | 不调网络；`recallNext` 纯函数可单测 |
 | `lib/chat.js` | 聊天记录：txt / csv / json 解析、写 `chat/` | 只读本机传入文本/路径；不联网 |
-| `lib/personas.js` | 画像：`lens-personas.json` 读写、规则底稿、提示词、红线检查、用户编辑清洗 | 不调网络；模型输出必须过 `validateSelfModel/validatePersonModel` |
-| `lib/llm.js` | 模型通道：OpenAI 兼容（`$DSH_HOME/diary-lens/llm.json`）或 dsh 默认模型（`makeDshCaller`） | 密钥只在本机读，不进快照/日志/仓库 |
+| `lib/personas.js` | 画像：`rememlife-personas.json` 读写、规则底稿、提示词、红线检查、用户编辑清洗 | 不调网络；模型输出必须过 `validateSelfModel/validatePersonModel` |
+| `lib/llm.js` | 模型通道：OpenAI 兼容（`$DSH_HOME/rememlife/llm.json`）或 dsh 默认模型（`makeDshCaller`） | 密钥只在本机读，不进快照/日志/仓库 |
 | `lib/index.js` | host 面：`Config`、3 个 tool、typert remote 注册、注入模型 caller | service 必须带 `typertRemote`；`setLlmCaller` 只在这里调 |
 | `lib/client.js` | Web 面板：ModuleLoader 单文件 React，**无 JSX、无打包**，~2850 行 | 单文件是契约，见 §1.3 |
 | `lib/cli.js` | `run / verify / compare / init` | |
@@ -64,16 +64,16 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 
 ### 1.3 dsh 契约（踩过的坑，别重踩）
 
-- `client.js` 必须写成 `window.__ModuleLoader__.load({ id: 'dsh-diary-lens', factory(require){…} })`，**id 必须等于包名**；`exports.inject = ['slots','remote']`；挂在 `sidebar.footer.action`（入口）与 `shell.overlay`（全屏面板）。
+- `client.js` 必须写成 `window.__ModuleLoader__.load({ id: 'dsh-rememlife', factory(require){…} })`，**id 必须等于包名**；`exports.inject = ['slots','remote']`；挂在 `sidebar.footer.action`（入口）与 `shell.overlay`（全屏面板）。
 - **remote 返回值是 envelope `{ok, value, error}`**：`client.js` 里所有 `api.xxx()` 都要先过 `unwrap()`（见文件里的 `function unwrap`），否则快照变成 envelope，界面会永远停在 Onboarding。service 方法直接返回普通对象即可，typert 自动包 envelope。
-- 新增 remote 方法：`DiaryLensService` 加方法 → `client.js` 的 `REMOTE_CONTRIBUTION.descriptors` 与 `lib/index.js` 的 `REMOTE_DESCRIPTORS` 两边都加 `descriptor('方法名')` → client 调 `api.方法名(req)`。
+- 新增 remote 方法：`RememLifeService` 加方法 → `client.js` 的 `REMOTE_CONTRIBUTION.descriptors` 与 `lib/index.js` 的 `REMOTE_DESCRIPTORS` 两边都加 `descriptor('方法名')` → client 调 `api.方法名(req)`。
 - 改完 `client.js` 必须**重启 dsh web** 才生效（客户端是静态 bundle，rev 变了才有新文件）。
 - 本机启动（后台）：
   `HTTP_PROXY=http://127.0.0.1:7890 HTTPS_PROXY=http://127.0.0.1:7890 NO_PROXY=127.0.0.1,localhost dsh --profile web --no-open --port 3080`
   启动日志给出带 token 的地址；**token 每次重启都变**。旧进程被 kill 后报 exit 127 属正常。
 - `node_modules/@deepseek-ai/{schemastery,dsh-tools}` 是指向全局 dsh 的 Junction（本地加载测试用）。
 - 验证 UI（headless Chrome）：
-  `chrome.exe --headless=new --disable-gpu --hide-scrollbars --user-data-dir=<临时目录> --window-size=1600,1000 --virtual-time-budget=12000 --screenshot=<png> "http://127.0.0.1:3080/?token=<token>#diary-lens/<tab>"`
+  `chrome.exe --headless=new --disable-gpu --hide-scrollbars --user-data-dir=<临时目录> --window-size=1600,1000 --virtual-time-budget=12000 --screenshot=<png> "http://127.0.0.1:3080/?token=<token>#rememlife/<tab>"`
   tab ∈ `people | graph | timeline | profile | review`。截完图一定肉眼看一遍。
 - 不要用 PowerShell 工具（本机安全策略会拦）；进程用 `netstat -ano | grep :3080` + `taskkill //PID <pid> //F` 或后台任务停止。
 
@@ -133,12 +133,12 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 **规格**
 - 人物有 `headline`（一句话：这人是谁）与 `story`（2–4 句可读归纳）；画像每节也有可读叙述。
 - 人物卡片、人物抽屉、**图谱节点详情**都能直接编辑：姓名 / 关系 / 一句话 / 归纳 / 备注 / 别名；卡片支持「展开全部」。图谱与卡片页打开的是同一个抽屉组件。
-- 任何文本都能被用户改写；改写存 `lens-edits.json`（§4.1），**不改** `output-rules/` 原件；重跑规则后编辑仍在。
+- 任何文本都能被用户改写；改写存 `rememlife-edits.json`（§4.1），**不改** `output-rules/` 原件；重跑规则后编辑仍在。
 - 原文引文保留但折叠为「出处」展开，不占默认视野。
 
 **验收**：卡片页改一个字段 → 图谱页/抽屉/刷新后一致；重新生成后改写还在；`node --test` 覆盖 edits 合并与持久化。
 
-**已落（2026-12-25 22:45）**：卡片按 §2.5 人物卡 v2 重做（去掉统计、活跃期、关系链、原文摘录）；host 加 `edit` remote，编辑存 `<diaryDir>/lens-edits.json`；卡片右上角铅笔、抽屉、图谱右侧面板都能进入编辑；深链 `#diary-lens/people/p5`、`#diary-lens/people/p5/edit`；测试 `test/edits.test.mjs`。
+**已落（2026-12-25 22:45）**：卡片按 §2.5 人物卡 v2 重做（去掉统计、活跃期、关系链、原文摘录）；host 加 `edit` remote，编辑存 `<diaryDir>/rememlife-edits.json`；卡片右上角铅笔、抽屉、图谱右侧面板都能进入编辑；深链 `#rememlife/people/p5`、`#rememlife/people/p5/edit`；测试 `test/edits.test.mjs`。
 
 ### R2 去冗杂
 
@@ -170,7 +170,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 - **他者画像可选**：对某个角色点「生成 TA 的画像」→ 一段关于 TA 的理解（TA 是什么样的人、怎么相处、关系里的张力），生成后显示在人物卡片/抽屉和图谱详情。
 - **画像补充对话（可选）**：生成前/后用 2–3 个轻量问题邀请补充（「最近一次和 TA 吵架是因为什么？」），**一次一个问题、带可点选项 + 跳过**，不是表单。理论框架见 `docs/LENSES.md`（依恋、自我决定论、ABC 认知评价、叙事同一性、社会支持、生命历程），提示词沉淀到 `docs/`，不要只埋在代码里。
 - 生成方式：**先用免费云端模型**（Paratera `GLM-4.5-Flash`）；**正式版直接调用 dsh 配置的模型**（从 dsh 的模型配置/服务取当前对话模型，不写死 provider/key），失败或未配置时回退规则底稿，并标明 `source: rule | model`。画像内容同样受 §2.5 约束：叙述与洞察为主，不堆引文，不出现统计栏。
-- 画像落盘 `lens-personas.json`（§4.2）。
+- 画像落盘 `rememlife-personas.json`（§4.2）。
 
 **验收**：点「生成我的画像」得到一段人话；给任一人物生成画像后卡片页/抽屉可见；补充对话 ≤ 3 轮可跳过；模型不可用时仍可用。
 
@@ -197,13 +197,13 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 
 ## 4. 数据契约（规划，实现时同步写入 `docs/SCHEMA.md`）
 
-### 4.1 用户编辑 `lens-edits.json`（**已实现**，schema `diary-lens-edits/v1`）
+### 4.1 用户编辑 `rememlife-edits.json`（**已实现**，schema `rememlife-edits/v1`）
 
-> 放在**日记目录**下（`<diaryDir>/lens-edits.json`）：跟记忆走、可迁移/备份；不写 `output-rules/`（重跑会覆盖）；不进 git。
+> 放在**日记目录**下（`<diaryDir>/rememlife-edits.json`）：跟记忆走、可迁移/备份；不写 `output-rules/`（重跑会覆盖）；不进 git。
 
 ```json
 {
-  "schema": "diary-lens-edits/v1",
+  "schema": "rememlife-edits/v1",
   "people": {
     "p5": {
       "name": "林夏",
@@ -226,11 +226,11 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 - 合并规则：`edits` 里**只要字段出现**就覆盖规则输出（空字符串也算覆盖，用于清空）；未出现的字段用规则值。`relation` 只接受 `partner / family / friend / colleague / other`；`basics` 只认上面 8 个 key；`tags` ≤ 8；`events` ≤ 40；`hidden: true` 预留（先用于以后隐藏，不真删）。每字段带 `updatedAt` / `source`，支持「恢复规则原值」。
 - 入口：remote `edit({ id, patch })` → `savePersonEdit` → 返回 `{ ok, id, person, snapshot }`；失败返回 `{ ok:false, message }`。
 
-### 4.2 画像 `lens-personas.json`（同目录，已实现）
+### 4.2 画像 `rememlife-personas.json`（同目录，已实现）
 
 ```json
 {
-  "schema": "diary-lens-personas/v1",
+  "schema": "rememlife-personas/v1",
   "self": { "generatedAt": "…", "source": "model", "sections": [ { "title": "…", "body": "…" } ], "questions": ["…"] },
   "people": { "p1": { "generatedAt": "…", "source": "model", "body": "…", "howToGetAlong": "…" } }
 }
@@ -253,7 +253,7 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
   一次一个问题（选项 chips + 自由输入 + 跳过）→ 最多 5 轮 → 「存档」
           │
           ├─→ interviews/YYYY-MM-DD-<topic>.md  （source: recall）
-          └─→ 合并进 lens-edits.json（新人物/事件，source: user-recall，可撤）
+          └─→ 合并进 rememlife-edits.json（新人物/事件，source: user-recall，可撤）
 ```
 
 - 语气像朋友聊天，不像面试/问卷；不评价（「这很棒」「你应该」）。
@@ -267,11 +267,11 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 | 阶段 | 内容 | 验收 |
 |---|---|---|
 | **P0 ✅** | 0.2.0：数据层 + remote + 五个标签页 | 14 测试，五页截图 |
-| **P1 ✅** | R2 去横幅；R1 edits 层：host `edit` RPC + `lens-edits.json` + 卡片 v2（按 §2.5）+ 抽屉/图谱编辑 + 深链 | 15/15 测试；卡片/图谱/抽屉/编辑模式截图 |
-| **P2 ✅** | R3 时间线大事化：只抽 `move / milestone / conflict / decision / relationship / other`，带 `title / period / major / why`；情绪/反思/日常不再抽取；真实日记 17 条；界面重做（类型筛选、时段/月份、编辑弹窗、「记一件大事」、自记/改过标记）；host `timelineEdit` + `lens-edits.json` 的 `timeline/timelineNew` | 真实日记 17 条（≤30），全部可一眼读懂；verify 0 错误 0 警告 |
+| **P1 ✅** | R2 去横幅；R1 edits 层：host `edit` RPC + `rememlife-edits.json` + 卡片 v2（按 §2.5）+ 抽屉/图谱编辑 + 深链 | 15/15 测试；卡片/图谱/抽屉/编辑模式截图 |
+| **P2 ✅** | R3 时间线大事化：只抽 `move / milestone / conflict / decision / relationship / other`，带 `title / period / major / why`；情绪/反思/日常不再抽取；真实日记 17 条；界面重做（类型筛选、时段/月份、编辑弹窗、「记一件大事」、自记/改过标记）；host `timelineEdit` + `rememlife-edits.json` 的 `timeline/timelineNew` | 真实日记 17 条（≤30），全部可一眼读懂；verify 0 错误 0 警告 |
 | **P3 ✅** | R4 我的画像叙述化 + 他者画像 + 引导问题（可选模型）；`personas.js` / `llm.js` / `personaGenerate` / `personaSave`；画像页与抽屉重做 | 21/21 测试；我的画像模型生成 6 节 + 5 问 + 4 对照；TA 的画像向导 3 问后生成并显示在卡片/抽屉；模型失败回退规则稿（测试覆盖） |
 | **P4 ✅** | R6 三种输入补齐：`recall.js` 固定话题（5 个 + 自写）+ 关键词追问、一次一问 ≤5 轮、跳过/先到这里；`chat.js` 解析 txt/csv/json；remote `recallNext/recallSave/chatImport/sourceArchive`；入口 A 顶栏「回忆一下」、B 抽屉「补一段回忆」、C「新建人物」→ 记一件小事（`peopleNew`）；「回忆」页来源卡片、记到时间线、撤掉到 `.trash` | 30/30 测试；临时演示库 CDP 走通：新建人物→5 轮问答→存访谈→弹「记到时间线」预填→存→聊天导入 3 条→回忆页/抽屉可见；真实库未写入任何演示内容 |
-| **P5 ⏳** | R5 介绍页 / README 定稿、清理、推 GitHub | 已交付 `docs/index.html`（单文件暗色介绍页 + `docs/screenshots/` 8 张 demo 截图，390/768/1440 三档无横向溢出，截图见 `DSH-Memory/40_日记/界面截图_20261225/`）；README 顶部与 `VISION.md` 已链接；待用户确认 GitHub 仓库名 / 公开 / Pages 后 push |
+| **P5 ✅** | R5 介绍页 / README 定稿、改名、清理、推 GitHub | 改名 **RememLife**（包 `dsh-rememlife` / CLI `rememlife` / 状态目录 `~/.dsh/rememlife` / schema `rememlife/v1` / `rememlife-edits.json` / `rememlife-personas.json`）；**介绍页就是 README**（删除独立 `docs/index.html`，内嵌 6 张 demo 截图，badges 与锚点导航）；公开仓库 `Silent-Rain02/rememlife`；状态与真实库配置/画像已迁移 |
 
 ---
 
@@ -287,11 +287,11 @@ lib/index.js：3 个 tool（diary_lens_*）+ typert remote diaryLens{get,run,con
 
 ## 8. 已知现状（2026-12-25 23:55）
 
-- 版本 0.2.0（未升版本号）；`node --test` 30/30（`core` 时间线大事 + `edits` 编辑层 + `personas` 画像 + `recall` 回忆 + `chat` 聊天 + 前端禁用词/契约断言）。
-- 真实记忆库尚未写入任何 `lens-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）；没有 `interviews/`、`chat/`；已写入 `lens-personas.json`：我的画像（模型 `paratera / GLM-4.5-Flash`，6 节 + 5 问 + 4 对照）+ 1 份他者画像（p1）。
+- 版本 0.3.0（RememLife 改名版）；`node --test` 30/30（`core` 时间线大事 + `edits` 编辑层 + `personas` 画像 + `recall` 回忆 + `chat` 聊天 + 前端禁用词/契约断言）。
+- 真实记忆库尚未写入任何 `rememlife-edits.json`（卡片默认是空白邀请态，等用户填写或对话补齐）；没有 `interviews/`、`chat/`；已写入 `rememlife-personas.json`：我的画像（模型 `paratera / GLM-4.5-Flash`，6 节 + 5 问 + 4 对照）+ 1 份他者画像（p1）。
 - P4 已落地（见 §6）：界面流程在临时演示库（`%TEMP%/dl8demo`，demo 副本）用 CDP 验证，真实库保持 18 篇 / 15 人 / 17 件大事 / sources 0；截图 `DSH-Memory/40_日记/界面截图_20261225/20–27`。
-- 模型通道：本机 `$DSH_HOME/diary-lens/llm.json` 指向 Paratera `GLM-4.5-Flash`（`thinking: "off"`，单次约 60–90 秒）；`{"mode":"dsh"}` 或删文件则走 dsh 默认模型；都没有则规则稿。
-- P5 介绍页：`docs/index.html` 内联全部 CSS/JS，无外部字体与 CDN；配图 `docs/screenshots/{memories,people,timeline,drawer,recall-wizard,recall-save,recall-topics,chat-import}.png` 全部裁自 P4 临时演示库（虚构人物：林夏 / 周予安 / 许知远 / 妈妈 / 爸爸 / 导师），不含真实日记与真实人名；页内 GitHub 链接暂按 `github.com/Silent-Rain02/dsh-diary-lens` 写，**仓库名未与用户确认**。P4 截图已归档 `DSH-Memory/40_日记/界面截图_20261225/20–28`。
+- 模型通道：本机 `$DSH_HOME/rememlife/llm.json` 指向 Paratera `GLM-4.5-Flash`（`thinking: "off"`，单次约 60–90 秒）；`{"mode":"dsh"}` 或删文件则走 dsh 默认模型；都没有则规则稿。
+- P5 已完成（2026-12-26）：项目改名 **RememLife**（remember + life）；介绍页即 `README.md`（GitHub 渲染 + `docs/screenshots/` 6 张 demo 图，人物均为虚构），已删独立 `docs/index.html`；公开仓库 `Silent-Rain02/rememlife`。真实库已按新命名迁移（`rememlife.config.json` / `rememlife-personas.json`，旧文件在 `DSH-Memory/40_日记/_旧命名备份_20261226/`），`output-rules` 已用新版本重生成并 verify 通过（100 条引文）；`~/.dsh/rememlife/` 承接原 `state.json` / `llm.json`；dsh web profile 已改链到 `dsh-plugins/dsh-rememlife`。
 - 真实日记：18 篇 / 54,753 字；15 人 / 25 边 / **17 件大事**（迁徙 3、里程碑 6、冲突 8）/ 42 条规则画像 / 19 待确认 / 100 条引文核对通过。
 - 金标准：只收到 4 条关系确认（3 个名字更正、1 个普通人物保留）；问卷 `DSH-Memory/40_日记/金标准采集问卷_20261225.md`，模板 `金标准回答模板_20261225.json`。
-- **金标准的定位也要跟着新方向变**：以后「用户亲手编辑后的 `lens-edits.json`」本身就是金标准，不再追求 100% 引文匹配。
+- **金标准的定位也要跟着新方向变**：以后「用户亲手编辑后的 `rememlife-edits.json`」本身就是金标准，不再追求 100% 引文匹配。

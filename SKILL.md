@@ -1,9 +1,9 @@
 ---
-name: diary-lens
+name: rememlife
 description: 把个人日记（Markdown 文件夹）整理成可审阅的自我画像 profile.md、人际关系 relationships.json、事件与情绪时间线 timeline.jsonl、不确定清单 open_questions.md。离线规则抽取、零依赖、每条结论带可逐字核对的原文引文，不做心理/医学诊断。用于：用户想整理自己的日记、从日记里总结个人画像或人际关系图谱、给日记做时间线、对照不同 Agent 对同一批日记的分析，或给陪聊/记忆类应用准备只读的画像底稿。
 ---
 
-# diary-lens · 日记透镜
+# RememLife · rememlife
 
 把一批日记 → 一份**可核对**的自我整理草稿。机器只提供结构化线索 + 原文引文，结论由本人确认。
 
@@ -29,7 +29,7 @@ description: 把个人日记（Markdown 文件夹）整理成可审阅的自我�
 node lib/cli.js init --in <日记目录>
 
 # 2) 抽取：写出 5 个文件到 <输出目录>（默认 <日记目录>/output-rules）
-node lib/cli.js run --in <日记目录> --out <输出目录> [--config diary-lens.config.json]
+node lib/cli.js run --in <日记目录> --out <输出目录> [--config rememlife.config.json]
 
 # 3) 校验：结构、枚举、逐字引文、禁用措辞
 node lib/cli.js verify --in <日记目录> --out <输出目录>
@@ -38,7 +38,7 @@ node lib/cli.js verify --in <日记目录> --out <输出目录>
 node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out compare.md
 ```
 
-也可以把整个目录作为技能放进支持 `SKILL.md` 的 Agent（WorkBuddy / Codex / Claude Code 等），Agent 会按本说明调用 `lib/cli.js`；在 DeepSeek Harness 中则直接用插件工具 `diary_lens_run` / `diary_lens_verify` / `diary_lens_compare`。
+也可以把整个目录作为技能放进支持 `SKILL.md` 的 Agent（WorkBuddy / Codex / Claude Code 等），Agent 会按本说明调用 `lib/cli.js`；在 DeepSeek Harness 中则直接用插件工具 `rememlife_run` / `rememlife_verify` / `rememlife_compare`。
 
 ## 输入约定
 
@@ -53,20 +53,20 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 | 文件 | 内容 |
 |---|---|
 | `profile.md` | 10 节自我整理草稿，每条 `【事实/推断/待确认】` + 「原文引文」 + 出处文件；第 4/5/6/7/10 节是理论透镜下的**推断**（依恋理论 / 自我决定论 / ABC 认知评价 / 叙事同一性 / 社会支持网络），全部标 `【推断】`，须本人确认 |
-| `relationships.json` | `schema: diary-lens/v1`：`people[]`（id/name/aliases/relation/summary/first_seen/last_seen/evidence）+ `edges[]`（user→人物、人物↔人物；type ∈ partner/family/friend/classmate/colleague/other） |
+| `relationships.json` | `schema: rememlife/v1`：`people[]`（id/name/aliases/relation/summary/first_seen/last_seen/evidence）+ `edges[]`（user→人物、人物↔人物；type ∈ partner/family/friend/classmate/colleague/other） |
 | `timeline.jsonl` | 只记大事：type ∈ move / milestone / conflict / decision / relationship / other，字段 title / summary / period(YYYY-MM 或 YYYY-MM..YYYY-MM) / why / major / people / evidence（旧 event/emotion/reflection/routine/goal 数据仍可校验但不抽出、不展示） |
 | `open_questions.md` | 不确定与待确认清单（人物指代、姓名候选、近似日期、证据不足的小节、高危表达提醒等） |
 | `run_meta.md` | 引擎版本、输入规模、耗时、输出统计、自查结果、已知薄弱点 |
 
-字段与枚举定义见 `docs/SCHEMA.md`。在 dsh Web 面板里还有可编辑层（`lens-edits.json`：人物卡片 / 时间线改与自记 / 新建人物 `peopleNew`）、画像层（`lens-personas.json`：我的画像、他者画像）以及回忆与聊天来源（`interviews/`、`chat/`，可在「回忆」页回看、记到时间线或撤到 `.trash/`），重跑规则不会覆盖 edits 与 personas；`verify` 只核对规则输出。
+字段与枚举定义见 `docs/SCHEMA.md`。在 dsh Web 面板里还有可编辑层（`rememlife-edits.json`：人物卡片 / 时间线改与自记 / 新建人物 `peopleNew`）、画像层（`rememlife-personas.json`：我的画像、他者画像）以及回忆与聊天来源（`interviews/`、`chat/`，可在「回忆」页回看、记到时间线或撤到 `.trash/`），重跑规则不会覆盖 edits 与 personas；`verify` 只核对规则输出。
 
 ## 确认人物（提高质量的关键一步）
 
-`init` 会给出人物候选配置（`people[]` / `edges[]`）。确认后写入 `diary-lens.config.json`：
+`init` 会给出人物候选配置（`people[]` / `edges[]`）。确认后写入 `rememlife.config.json`：
 
 ```json
 {
-  "schema": "diary-lens-config/v1",
+  "schema": "rememlife-config/v1",
   "defaultYear": 2026,
   "people": [
     { "name": "女朋友", "relation": "partner", "aliases": ["女朋友", "女友", "宝宝"] },
@@ -84,7 +84,7 @@ node lib/cli.js compare --a <输出A> --b <输出B> --in <日记目录> --out co
 
 1. 先只读扫描：`ls` 日记目录、`manifest.json`，确认文件数量和日期范围；
 2. `run`（不带配置）→ 阅读 `open_questions.md` 和人物候选，向用户确认 1–3 个关键问题（谁是伴侣、谁是谁的什么人、哪些姓名候选），不要一次抛十几个问题；
-3. 写出 `diary-lens.config.json` 后重跑 `run --config`；
+3. 写出 `rememlife.config.json` 后重跑 `run --config`；
 4. `verify` 必须通过（0 error）；把 `profile.md` 中你读起来觉得值得展开的地方标出来，但**不要替用户下结论**；
 5. 若要和别的 Agent 的输出对照：`compare` 生成差异报告，重点看人物匹配/关系一致性/引文是否真实。
 
