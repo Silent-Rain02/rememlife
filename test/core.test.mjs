@@ -290,3 +290,18 @@ test('buildTimeline keeps only major events: move with period span, conflict rea
   assert.equal(undated.period, '')
   assert.equal(undated.type, 'milestone')
 })
+
+test('relationship dynamics carry concrete evidence instead of mention counts', () => {
+  const dir = tmpDir('rememlife-dyn-')
+  try {
+    copyDir(DEMO, dir)
+    const r = runLens({ diaryDir: dir, outDir: path.join(dir, 'output-rules'), configPath: CONFIG, write: false })
+    const rel = JSON.parse(r.files['relationships.json'])
+    assert.ok(rel.edges.length)
+    for (const e of rel.edges) {
+      assert.doesNotMatch(e.dynamic, /提及\s*\d+\s*次|覆盖\s*\d+\s*篇|文中同时出现/)
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

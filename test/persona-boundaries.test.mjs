@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import {ruleSelfPersona,rulePersonPersona,buildSelfMaterial,selfPersonaPrompts,personPersonaPrompts,validateSelfModel,validatePersonModel,writePersonas,readPersonas,cleanSelfEdit,cleanPersonEdit,PERSONA_FORMAT_VERSION} from '../lib/personas.js'
+import {ruleSelfPersona,rulePersonPersona,buildSelfMaterial,buildPersonMaterial,selfPersonaPrompts,personPersonaPrompts,validateSelfModel,validatePersonModel,writePersonas,readPersonas,cleanSelfEdit,cleanPersonEdit,PERSONA_FORMAT_VERSION} from '../lib/personas.js'
 
 function fixture() {
   const p={id:'p1',name:'小禾',relationLabel:'朋友',impression:'我想下次还和她去看展。'}
@@ -89,4 +89,55 @@ test('legacy content remains on disk and edited content including questions surv
   next.self.formatVersion=PERSONA_FORMAT_VERSION
   writePersonas(dir,next)
   assert.equal(readPersonas(dir).self.formatVersion,'respectful-records/v1')
+})
+
+test('material canonicalizes known aliases and validation rejects unnormalized names', () => {
+  const person = { id: 'p5', name: '林夏', aliases: ['林夏', '林厦'], relationLabel: '朋友', impression: '' }
+  const snapshot = { people: [person], notes: [], sources: [], timeline: [], profile: { sections: [] }, edges: [] }
+  const raw = buildPersonMaterial(person, snapshot, [])
+  assert.doesNotMatch(JSON.stringify(JSON.parse(raw).records), /林厦/)
+  assert.match(raw, /林夏/)
+  assert.deepEqual(JSON.parse(raw).canonicalNames, [{ alias: '林厦', name: '林夏' }])
+  const withRef = { id: 'p14', name: '女友的哥哥', aliases: ['女友的哥哥', '她哥哥'], relationLabel: '其他', impression: '' }
+  const refPacket = JSON.parse(buildPersonMaterial(withRef, { ...snapshot, people: [withRef] }, []))
+  assert.deepEqual(refPacket.canonicalNames, [])
+  const material = buildSelfMaterial(snapshot, [])
+  assert.throws(() => validatePersonModel({ body: '她交了一个叫林厦的朋友。' }, material), /红线/)
+  assert.equal(validatePersonModel({ body: '她交了一个叫林夏的朋友。' }, material).body, '她交了一个叫林夏的朋友。')
+})
+
+test('validation rejects reconciliation moved from one conflict to another', () => {
+  const material = JSON.stringify({
+    schema: 'rememlife-persona-material/v2',
+    records: [{ kind: 'event_candidate', title: '和女朋友冷战', description: '后来和好了', evidence: [
+      { kind: 'diary_excerpt', excerpt: '项目结束之后，我跟女朋友冷战了一个星期，后来她来找我，我们也就和好了' },
+    ] }],
+  })
+  const ok = '冷战了一个星期后，她来找你，你们和好了。'
+  assert.equal(validatePersonModel({ body: ok }, material).body, ok)
+  assert.throws(() => validatePersonModel({ body: '因为周末安排又发生了争执，之后她主动来找你，你们和好了。' }, material), /红线/)
+})
+
+test('validation allows superlative descriptions but rejects empty references', () => {
+  const material = JSON.stringify({ schema: 'rememlife-persona-material/v2', records: [], canonicalNames: [] })
+  const ok = '许晴是你女朋友在外地时最好的闺蜜。'
+  assert.equal(validatePersonModel({ body: ok }, material).body, ok)
+  for (const body of ['她发现了沈宁的一个有趣特点。', '你们曾因某件事争执，具体原因不明。', '最好先别提这件事。']) {
+    assert.throws(() => validatePersonModel({ body }, material), /红线/)
+  }
+})
+
+test('material drops evidence that never states a concrete detail', () => {
+  const person = { id: 'p1', name: '沈宁', aliases: ['沈宁'], relationLabel: '朋友', impression: '' }
+  const snapshot = {
+    people: [person],
+    notes: [{ file: 'raw/a.md', date: '2026-12-25', dateConfidence: 'exact' }],
+    sources: [],
+    timeline: [],
+    profile: { sections: [] },
+    edges: [{ source: 'user', target: 'p1', type: 'friend', dynamic: '',
+      evidence: [{ file: 'raw/a.md', quote: '一起出门的时候发现沈宁有一个很有意思的特点，当然这个特点最开始是我女朋友发现的' }] }],
+  }
+  const raw = buildPersonMaterial(person, snapshot, [])
+  assert.doesNotMatch(raw, /很有意思的特点/)
 })

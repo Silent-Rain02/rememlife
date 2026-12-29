@@ -57,7 +57,7 @@
       "source": "user",
       "target": "p1",
       "type": "partner",
-      "dynamic": "提及 77 次，覆盖 11 篇；如「…」",
+      "dynamic": "如「…」",
       "evidence": [{ "file": "raw/01_12月25日，圣诞节.md", "quote": "…" }]
     }
   ]

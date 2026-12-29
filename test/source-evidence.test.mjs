@@ -122,3 +122,11 @@ test('multiline serialized chat: my continuation keeps message date and verbatim
   assert.match(events[0].evidence[0].quote,/我今天收到了春风公司的offer/)
   assert.deepEqual(fs.readFileSync(r.abs),before)
 })
+test('conditional or tentative chat lines are not promoted into completed events', t=>{
+  const {chat,analyze}=setup(t)
+  chat(JSON.stringify([
+    {time:'2026-04-23 08:05',speaker:'我',text:'拿到 offer 再说。'},
+    {time:'2026-04-23 08:06',speaker:'我',text:'我先去吵架了。'}
+  ]))
+  assert.deepEqual(analyze().events,[])
+})
