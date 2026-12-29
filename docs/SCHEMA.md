@@ -65,6 +65,7 @@
 ```
 
 - `relation` / `type` 枚举：`partner`、`family`、`friend`、`classmate`、`colleague`、`other`
+- `id`：新规则人物为 `p-<24 位十六进制>`，仍兼容唯一匹配时保留的旧 `p1…`。不随展示顺序重编号。详情见 [升级说明](UPGRADE.md)。
 - `source` / `target`：`"user"` 或 `people[].id`
 - 每个人至少 1 条 `evidence`；没有证据的人物不出现
 - `first_seen` / `last_seen`：`YYYY-MM-DD` 或 `null`
@@ -76,20 +77,21 @@
 每行一个 JSON 对象。**只记大事**（R3）：迁徙、里程碑、冲突/和好、关系变化、重要决定。情绪、反思、日常不再抽取，也不展示。
 
 ```json
-{"date":"2026-11-08","date_confidence":"exact","type":"conflict","title":"和林夏吵架","summary":"因为周末安排没说清楚，后来和好了","period":"2026-11","major":true,"why":"周末安排没说清楚","people":["p1"],"evidence":[{"file":"raw/02_2026.11.08.md","quote":"昨天和林夏吵架了"}]}
+{"id":"t-000000000000000000000001","date":"2026-11-07","date_confidence":"exact","type":"conflict","title":"和林夏吵架","summary":"因为周末安排没说清楚，后来和好了","period":"2026-11","major":true,"why":"周末安排没说清楚","people":["p1"],"evidence":[{"file":"raw/02_2026.11.08.md","quote":"昨天和林夏吵架了"}]}
 ```
 
 | 字段 | 约束 | 说明 |
 |---|---|---|
-| `date` | `YYYY-MM-DD` | 事件所在篇目的日期（时间不确定时由 `period` 展示，不拿具体日充数） |
-| `date_confidence` | `exact` \| `approx` | 日期可信度 |
+| `id` | 新规则 `t-<24 位十六进制>` 或旧 `t1…` | 新版本显式赋值；旧版删除/缺少该字段时按旧文件原行序兼容读取。不可据新顺序重新挂手改 |
+| `date` | `YYYY-MM-DD` | 事件日期候选；在月份、范围或未知日期状况下也可能是内部排序占位，须结合 `period`、`date_confidence`、`undated`，不得当精确事实 |
+| `date_confidence` | `exact` \| `approx` | 规则推定的精度，不是正确性证明 |
 | `type` | `move` / `milestone` / `conflict` / `decision` / `relationship` / `other` | 大事类型。旧值 `event / emotion / reflection / routine / goal` 仍可校验（兼容旧输出），但界面一律不展示 |
 | `title` | 非空，≤ 20 字（校验允许到 24） | 一眼看懂发生了什么，如「回到深圳」「转正答辩」「和女朋友冷战」 |
 | `summary` | ≤ 90 字 | 一句补充；冲突为「因为…（，后来和好了）」；无补充时可与 `title` 相同 |
 | `period` | `YYYY-MM` 或 `YYYY-MM..YYYY-MM` 或留空 | 不精确到日的时间段；未写日期的回顾篇为空，并在界面归入「时间未定」 |
 | `major` | 布尔，默认 `true` | 是否大事；`false` 不展示 |
 | `why` | 可选，≤ 80 字 | 冲突原因（一句话） |
-| `undated` | 可选布尔 | 来自没有写日期的回顾篇（界面归入「时间未定」） |
+| `undated` | 可选布尔 | 事件时间无法可靠推定（界面归入「时间未定」）；即使有日记/导入日期也可能未知 |
 | `people` | 人物 id 数组，可为空 | 涉及人物 |
 | `evidence` | 至少 1 条 `{file, quote}` | 溯源用；`quote` ≤ 40 字，界面不再直接贴出 |
 
@@ -221,7 +223,7 @@
 ```json
 {
   "timeline": {
-    "t12": { "title": "和女朋友吵架", "why": "做饭的事", "period": "2026-12", "type": "conflict", "hidden": false, "updatedAt": "…", "source": "user" }
+    "t12": { "title": "一次争执", "why": "周末安排", "period": "2026-12", "type": "conflict", "hidden": false, "updatedAt": "…", "source": "user" }
   },
   "timelineNew": [
     { "id": "uabc123", "title": "从深圳搬到北京", "type": "move", "period": "2026-06..2026-08", "summary": "从深圳搬到北京", "why": "", "date": "2026-06-01", "people": ["p2"], "createdAt": "…", "source": "user" }
@@ -229,7 +231,7 @@
 }
 ```
 
-- `timeline` 以条目 id（`t1…`，按 `timeline.jsonl` 行号）为键，只覆盖出现的字段；`hidden: true` 从界面移除但不删原文件。
+- `timeline` 以条目显式 id 为键（新 `t-…` 与唯一匹配继承的旧 `tN`；对无 id 的旧结果按原行号兼容读取）。旧结果不是可随意删除的缓存，改动原始来源或配置可能改变身份映射；不自动猜配遗留修改。只覆盖出现的字段；`hidden: true` 从界面移除但不删原文件。
 - `timelineNew` 存用户自己补记的大事（`custom: true`，界面标「自记」）；删除即 `hidden: true`。
 - 时段输入会规范化：`2026.6` → `2026-06`，`2026.06~2026.08` → `2026-06..2026-08`。
 
@@ -244,7 +246,7 @@
     "generatedAt": "2026-12-25T14:44:00.000Z",
     "updatedAt": "",
     "source": "model",
-    "provider": "paratera / GLM-4.5-Flash",
+    "provider": "OpenAI 兼容模型 / GLM-4.5-Flash",
     "edited": false,
     "sections": [ { "title": "我是谁（眼下的坐标）", "body": "…" } ],
     "questions": ["值得想一想的问题…"],
@@ -261,7 +263,7 @@
 }
 ```
 
-- `source`：`model`（模型生成）或 `rule`（模型不可用时的规则底稿）；`provider` 是展示用的来源（如 `paratera / GLM-4.5-Flash`），不存密钥。
+- `source`：`model`（模型生成）或 `rule`（模型不可用时的规则底稿）；`provider` 是展示用的来源（如 `OpenAI 兼容模型 / GLM-4.5-Flash`），不存密钥。
 - `edited: true` 表示用户改过（`updatedAt` 记录改动时间）；此时重新生成必须带 `force: true`，否则返回 `{ needConfirm: true }` 且不覆盖。
 - `self.sections` 6 节左右（标题 ≤ 30 字、正文 ≤ 700 字）；`questions` ≤ 5 条；`decisions` ≤ 4 条；`people` 只保留仍存在的人物 id，每人 `body` ≤ 800 字、`howToGetAlong` ≤ 400 字。
 - `extras` 是引导提问的回答（≤ 8 条），重新生成时默认带入；`qa` 为空记录不入库。

@@ -45,16 +45,16 @@ test('self persona: rule draft works offline, lands in rememlife-personas.json, 
   const snap0 = buildSnapshot()
   assert.equal(snap0.personas.self, null)
   assert.equal(snap0.personasFile, personasFilePath(diary))
-  assert.ok(snap0.personaQuestions.self.length >= 3)
-  assert.ok(snap0.personaQuestions.person.length >= 3)
+  assert.deepEqual(snap0.personaQuestions.self, [])
+  assert.deepEqual(snap0.personaQuestions.person, [])
 
   const res = await generateSelfPersona({})
   assert.equal(res.ok, true)
   assert.equal(res.source, 'rule')
   assert.equal(res.provider, '')
   assert.ok(res.persona.sections.length >= 2, 'rule draft has sections')
-  assert.ok(res.persona.questions.length >= 2)
-  assert.ok(res.persona.decisions.length >= 1)
+  assert.deepEqual(res.persona.questions, [])
+  assert.deepEqual(res.persona.decisions, [])
   for (const s of res.persona.sections) {
     assert.ok(s.title && s.body)
     assert.equal(findForbidden(s.title + s.body), '', 'rule draft must not contain diagnosis or imperative wording')
@@ -155,12 +155,12 @@ test('person persona: optional generation, model or rule, edits persist, bad id 
     assert.equal(bad.ok, false)
 
     // model path + answers
-    setLlmCaller(fakeLlm(() => JSON.stringify({ body: `${person.name} 是那种嘴上不饶人、遇事却会先站到你这边的人。`, howToGetAlong: '有分歧时，过一会儿再找 TA 聊，通常比当场争清楚更顺。' })))
+    setLlmCaller(fakeLlm(() => JSON.stringify({ body: `档案中有关于「${person.name}」的记录，目前不足以形成更多具体描述。`, howToGetAlong: '有分歧时，过一会儿再找 TA 聊，通常比当场争清楚更顺。' })))
     const r2 = await generatePersonPersona({ id: person.id, answers: [{ q: '你们更多是哪种相处？', a: '能说心里话' }], force: true, allowModel:true })
     assert.equal(r2.ok, true)
     assert.equal(r2.source, 'model')
-    assert.equal(r2.persona.body, `${person.name} 是那种嘴上不饶人、遇事却会先站到你这边的人。`)
-    assert.match(r2.persona.howToGetAlong, /分歧/)
+    assert.equal(r2.persona.body, `档案中有关于「${person.name}」的记录，目前不足以形成更多具体描述。`)
+    assert.equal(r2.persona.howToGetAlong, '')
     assert.equal(r2.persona.extras.length, 1)
 
     // user edit wins, regenerate blocked until confirmed

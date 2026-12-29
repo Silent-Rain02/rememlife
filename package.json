@@ -12,12 +12,15 @@
     "./core": "./lib/core.js",
     "./ui-data": "./lib/ui-data.js",
     "./client": "./lib/client.js",
+    "./assets/*": "./lib/assets/*",
     "./cli": "./lib/cli.js",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
+    "lib/assets",
     "docs",
+    "skills",
     "demo",
     "SKILL.md",
     "README.md",
@@ -43,9 +46,11 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4"
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.4"
   },
   "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-skill": {"optional": true},
     "@deepseek-ai/dsh-tools": {
       "optional": true
     }

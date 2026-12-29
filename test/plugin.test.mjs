@@ -9,7 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEMO = path.join(ROOT, 'demo')
 const CONFIG = path.join(DEMO, 'rememlife.config.json')
 
-test('dsh plugin registers three tools and runs them', async (t) => {
+test('dsh plugin registers archive and model advisor tools and runs archive tools', async (t) => {
   let mod
   try {
     mod = await import('../lib/index.js')
@@ -19,18 +19,19 @@ test('dsh plugin registers three tools and runs them', async (t) => {
   }
   const registered = []
   mod.apply({ tools: { register: (tool) => registered.push(tool) } })
-  assert.deepEqual(registered.map((x) => x.name), ['rememlife_run', 'rememlife_verify', 'rememlife_compare'])
+  for (const name of ['rememlife_run','rememlife_verify','rememlife_compare','rememlife_model_inspect','rememlife_model_propose','rememlife_memory_sync','rememlife_recall_propose']) assert.ok(registered.find(t=>t.name===name))
+  assert.ok(!registered.some(t=>/model_(?:apply|test|configure)|recall_(?:save|review)/.test(t.name)))
   for (const tool of registered) {
     for (const spec of Object.values(tool.parameters)) {
       assert.ok(spec.required === undefined || spec.required === true, 'optional params must omit required')
     }
   }
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'rememlife-plugin-'))
-  const runText = await registered[0].execute({ diary_dir: DEMO, out_dir: out, config: CONFIG })
+  const runText = await registered.find(t=>t.name==='rememlife_run').execute({ diary_dir: DEMO, out_dir: out, config: CONFIG })
   assert.match(String(runText), /verify=pass/)
-  const verifyText = await registered[1].execute({ out_dir: out, diary_dir: DEMO })
+  const verifyText = await registered.find(t=>t.name==='rememlife_verify').execute({ out_dir: out, diary_dir: DEMO })
   assert.match(String(verifyText), /PASS/)
-  const compareText = await registered[2].execute({ a_dir: out, b_dir: out, diary_dir: DEMO })
+  const compareText = await registered.find(t=>t.name==='rememlife_compare').execute({ a_dir: out, b_dir: out, diary_dir: DEMO })
   assert.match(String(compareText), /输出对照/)
 })
 
@@ -56,7 +57,7 @@ test('client bundle contract matches package name and remote namespace', () => {
   assert.match(src, /descriptor\('personaGenerate'\)/)
   assert.match(src, /descriptor\('personaSave'\)/)
   assert.match(src, /function PersonaWizard\(/)
-  assert.match(src, /生成我的画像/)
+  assert.match(src, /根据记录整理/)
   assert.match(src, /TA 的画像/)
   assert.match(src, /descriptor\('recallNext'\)/)
   assert.match(src, /descriptor\('recallSave'\)/)

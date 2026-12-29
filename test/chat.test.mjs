@@ -135,3 +135,22 @@ test('chat can be imported from a local path and from an uploaded file name only
   const missing = importChat({ path: path.join(tmp, 'nope.txt') })
   assert.equal(missing.ok, false)
 })
+
+test('WeChat desktop export headers and non-text placeholders are ignored', () => {
+  const sample = [
+    '会话：小满💨',
+    '聊天对象：小满💨',
+    '导出时间：2026-12-29 10:00:00',
+    '====================',
+    '[2026-12-18 09:10:00] 我：今天去超市了',
+    '[2026-12-18 09:11:00] 我：[图片]',
+    '[2026-12-18 09:12:00] 小满💨：好，我晚点过去',
+    '[2026-12-18 09:13:00] 小满💨：你撤回了一条消息',
+    '[2026-12-18 09:14:00] 小满💨：gh_abc123@app：复制并打开拼多多口令',
+  ].join('\n')
+  const r = parseChat(sample)
+  assert.equal(r.ok, true)
+  assert.equal(r.messages.length, 2)
+  assert.equal(r.messages[0].text, '今天去超市了')
+  assert.equal(r.messages[1].text, '好，我晚点过去')
+})
