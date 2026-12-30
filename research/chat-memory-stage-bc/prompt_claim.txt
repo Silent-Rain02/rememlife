@@ -1,27 +1,21 @@
-你是事实核验分类器。下面是一段按时间排序的聊天原文，★ 表示已归为同一件事的证据消息。
+你是事实核验分类器。一组★证据已经归为同一件事；这一步把这件事写成一条有主体、模态、状态和依据的事实记录，供长期记忆台账使用。
 
-基于★证据原文，输出一个紧凑 JSON 对象，不要解释：
+基于★证据原文，输出紧凑 JSON：
 {"subject":"规范主体名","stated_by":"规范主体名","modality":"stated","status":"done","slot":"none","layer":"facts","value":"不超过30字的事实短句","qualifier":"","time_range":"YYYY-MM-DD","time_precision":"exact","support":["e:001","e:003"]}
 
-字段规则：
-1. subject 是事实主体（谁的事情），stated_by 是谁说的；两者必须从【规范主体列表】或 unknown 中选。原文里的「我」「你」和昵称都不是规范名：按【本会话说话人】把「我」换成对应规范名，把「你」换成对话另一方规范名；转述第三人时 subject 填第三人规范名。列表里确实没有且无法推断才填 unknown，禁止把 unknown 默认成「档案主人」。
-2. modality：stated=明确陈述已发生或稳定状态；intended=计划/约定/决定/打算；uncertain=待定/条件/「再说」；attributed=转述他人；question=问句。问句、愿望、玩笑、条件句绝不写成 stated。
-3. status：done=明确完成或已发生；ongoing=进行中；planned=计划中；cancelled=取消/撤回；unknown=无法判断。没有明确完成/更正/取消就填 unknown，不按最新日期推断状态。
-4. slot：住处|工作|学业|长期目标|关系|成果|决定|none。只有稳定属性或明确决定才填，不把一次性费用、分数、临时安排塞进状态槽。
-5. layer：facts=有明确主体、模态、时间且有★证据支持的可查事实；context=日常过程、情绪、一次性看法或证据不足。拿不准填 context。
-6. value 不超过 30 字，只复述★证据里确实写了的内容；不得跨事件搬运原因/结果，不得把日期换算成节日，不得把计划写成既成事实，不得写「某件事」「具体原因不明」这类空话，不得含手机号、地址、邮箱、密码、内推码。
-7. time_range 从原文取，time_precision 用 exact|approx|unknown；原文没写清就填 unknown。
-8. support 只列真正支持 value 的 ★ 编号，必须是给出的 e:编号，不得凭空编号；value 里出现数字或英文专名时，这些数字/专名所在的消息编号必须一并列出。
+字段按以下判据填写：
+1. subject 是事实主体，stated_by 是发言者；两者从【规范主体列表】或 unknown 中选取。按【本会话说话人】把原文「我」换成对应规范名，把「你」换成对话另一方规范名；转述第三人时 subject 取被引述的第三人。列表里确实没有且无法确认时填 unknown，unknown 保持独立含义，不默认指向档案主人。
+2. modality 按★证据里的动词与语气选：stated（已发生或稳定状态）、intended（计划、约定、决定、打算）、uncertain（待定、条件、再说）、attributed（转述他人）、question（问句）。约定与计划带日期仍属 intended；已发生动作属于 stated，与此前分组标签无关。
+3. status 按证据所示进展选：done（明确完成或已发生）、ongoing（进行中）、planned（计划中）、cancelled（取消或撤回）、unknown（原文未写明）。状态由原文表述确定，不按最新日期推断。
+4. slot 选住处 / 工作 / 学业 / 长期目标 / 关系 / 成果 / 决定 / none；稳定属性与明确决定归入对应槽位，一次性花费、分数与临时安排归入 none。
+5. layer 选 facts（有明确主体、模态、时间且有★证据支持的可查事实）或 context（日常过程、情绪、一次性看法或证据不足）；拿不准时归入 context，原文索引仍保留该条。
+6. value 用不超过 30 字复述★证据里确实写了的内容，聚焦同一件事；数字、英文专名与具体结果都取自证据原文。
+7. time_range 取自原文，time_precision 选 exact / approx / unknown；原文未写明时填 unknown。
+8. support 列出真正支持 value 的★编号，取自给出的 e:编号；value 中出现数字或英文专名时，把这些数字或专名所在的消息编号一并列入。
 
-【模态正反对照（虚构示例，仅学判据）】
-- 「11月3号走」「生日那天来找我吃饭」「约了下周见面」：有日期但仍是约定或计划 → intended，不写 stated。
-- 「pdd约面了」「投了 TikTok」「面完了」「搬完了」「入职了」：明确已发生动作 → stated，不因同事件曾被标成 plan 就降成 intended。
-- 「拿到 offer 再说」「可能去」「要是能的话」→ uncertain；「谁要去那里？」→ question。
-- 判断模态只看★证据里的动词和语气，不看事件分组标签。
-
-【陈述者 vs 事实主体（虚构示例，仅学判据）】
-- 张三说：「李四要入职 mimo 了」→ stated_by=张三，subject=李四，modality=attributed；不能因为这句话是张三发的就把 subject 写成张三。
+【虚构判据示例】
+- 张三说「李四要入职 mimo 了」→ stated_by=张三，subject=李四，modality=attributed。
 - 「我听李四说入职 mimo」→ stated_by=说话人，subject=李四，modality=attributed。
 - 「我入职 mimo 了」→ stated_by=说话人，subject=说话人，modality=stated。
-- 对对话另一方发出的建议或提议（如「入职 mimo 吧」「你下周去面吧」，省略了主语「你」）→ subject=对话另一方，stated_by=说话人，modality=intended；不因是说话人发的消息就把 subject 写成说话人。
-- 转述第三人时，subject 必须是被引述的第三人，不是发言者；拿不准就填 unknown，禁止默认成「档案主人」。
+- 对对话另一方说「入职 mimo 吧」「你下周去面吧」→ subject=对话另一方，stated_by=说话人，modality=intended。
+- 「11月3号走」「生日那天来找我吃饭」「约了下周见面」→ intended；「pdd约面了」「投了 TikTok」「面完了」「搬完了」「入职了」→ stated；「拿到 offer 再说」「可能去」→ uncertain；「谁要去那里？」→ question。
