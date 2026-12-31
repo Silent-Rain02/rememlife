@@ -174,6 +174,14 @@ def validate_response(obj,payload):
             check_string(x["text"],2000,"portrait text"); check_time(x["event_time"]); check_evidence(x["evidence"],rawids)
     need(len(json_bytes({"schema":SCHEMA,"reading_sha256":"0"*64,"people":people,**obj}))<=MAX_SUMMARY,"summary exceeds 4MiB limit")
     return {"episodes":len(eps),"portraits":len(portraits),"items":sum(len(p["items"]) for p in portraits)}
+def narrative_text(value,names):
+    for pid in sorted(names,key=len,reverse=True):
+        value=re.sub(r"(?<![A-Za-z0-9_])"+re.escape(pid)+r"(?![A-Za-z0-9_])",lambda m: names[pid],value)
+    return value
+def humanize(obj,people):
+    names={p["person_id"]:p["display_name"] for p in people}
+    return {"episodes":[{**e,"title":narrative_text(e["title"],names),"summary":narrative_text(e["summary"],names)} for e in obj["episodes"]],
+            "portraits":[{**q,"items":[{**x,"text":narrative_text(x["text"],names)} for x in q["items"]]} for q in obj["portraits"]]}
 def import_response(a):
     run,m,p,b,payload=open_run(a.run)
     obj=read_json(a.response); stats=validate_response(obj,payload)
@@ -212,8 +220,9 @@ def export(a):
     need(sha(canonical_reading(a.reading))==m["reading_sha256"],"reading snapshot changed; regenerate")
     response=read_bytes(run/"response.json"); meta=read_json(run/"response-meta.json")
     need(meta.get("response_sha256")==sha(response) and meta.get("input_sha256")==sha(b) and meta.get("prompt_sha256")==sha(p),"response freeze mismatch")
-    obj=json.loads(response); stats=validate_response(obj,payload)
-    summary={"schema":SCHEMA,"reading_sha256":m["reading_sha256"],"people":payload["people"],**obj}
+    obj=json.loads(response); validate_response(obj,payload)
+    presented=humanize(obj,payload["people"]); stats=validate_response(presented,payload)
+    summary={"schema":SCHEMA,"reading_sha256":m["reading_sha256"],"people":payload["people"],**presented}
     serialized=json_bytes(summary); need(len(serialized)<=MAX_SUMMARY,"summary exceeds 4MiB limit")
     write_new(a.out,serialized); print(json.dumps(stats,ensure_ascii=False))
 def run():
