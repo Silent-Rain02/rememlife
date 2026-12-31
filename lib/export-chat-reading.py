@@ -27,7 +27,25 @@ def sha(p):
 def token(s):
     return hashlib.sha256(s.encode("utf-8")).hexdigest()[:24]
 
-def output(run, chosen):
+def load_abbreviations(p):
+    # Local optional map: pinyin initials -> display name, e.g. {"wzx": "..."}.
+    data = load(p)
+    require(isinstance(data, dict) and data, "缩写映射须为非空 JSON 对象")
+    out = {}
+    for key, value in data.items():
+        require(isinstance(key, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{1,9}", key)
+                and isinstance(value, str) and value.strip() and len(value) <= 160, "缩写映射条目格式错误")
+        require(key.lower() not in out, "缩写映射存在重复键")
+        out[key.lower()] = value
+    return out
+
+def with_abbreviations(text, abbrevs):
+    for key in sorted(abbrevs, key=len, reverse=True):
+        text = re.sub(r"(?<![A-Za-z0-9_])" + re.escape(key) + r"(?![A-Za-z0-9_])",
+                      lambda m: abbrevs[key], text, flags=re.I)
+    return text
+
+def output(run, chosen, abbrevs=None):
     manifest = load(run / "manifest.json")
     require(manifest.get("version") == 1 and manifest.get("prompt_sha256") == PROMPT_SHA, "仅支持冻结 StrongDirect v1 运行")
     entries = manifest.get("windows")
@@ -70,10 +88,11 @@ def output(run, chosen):
             for j,s in enumerate(e["statements"],1):
                 require(set(s)=={"subject","stated_by","modality","event_time","text","evidence"} and s["modality"] in MODES and isinstance(s["evidence"],list) and s["evidence"] and set(s["evidence"])<=set(ids),"陈述结构或来源错误")
                 require(all(isinstance(s[k],str) and s[k].strip() for k in ("subject","stated_by","text")) and (s["event_time"] is None or isinstance(s["event_time"],str)),"陈述字段错误")
-                statements.append({"id":ev_id+":"+str(j),**s,"evidence":list(dict.fromkeys(s["evidence"]))})
+                text_fields = {k: with_abbreviations(s[k], abbrevs) for k in ("subject","stated_by","text")} if abbrevs else {}
+                statements.append({"id":ev_id+":"+str(j),**s,**text_fields,"evidence":list(dict.fromkeys(s["evidence"]))})
             require(any(cores.intersection(s["evidence"]) for s in statements),"纯邻接候选不进入档案")
             actual_times={s["event_time"] for s in statements if s["modality"]=="stated" and s["event_time"]}
-            events.append({"id":ev_id,"title":e["title"],"event_time":next(iter(actual_times)) if len(actual_times)==1 else None,"visibility":"staged","statements":statements})
+            events.append({"id":ev_id,"title":with_abbreviations(e["title"],abbrevs) if abbrevs else e["title"],"event_time":next(iter(actual_times)) if len(actual_times)==1 else None,"visibility":"staged","statements":statements})
     require(not pending,"选定窗口尚未完成，请选已完成的窗口再导出")
     require(len(events)<=2000 and len(messages)<=20000,"试读包过大，请选择少量完整窗口，勿截断")
     return {"schema":"rememlife/chat-reading-v1","messages":list(messages.values()),"events":events}
@@ -104,9 +123,11 @@ def main():
     p.add_argument("--window",action="append",default=[])
     p.add_argument("--reviewed",type=Path,help="仅在用户核对并明确允许加入时间线后指定")
     p.add_argument("--replace",action="store_true",help="明确保留旧文件备份后替换展示包")
+    p.add_argument("--abbreviations",type=Path,help="可选本机缩写映射 JSON：首字母缩写 → 显示名")
     a=p.parse_args()
     root=a.archive.resolve(strict=True); require(root.is_dir(),"档案目录不存在")
-    data=output(a.run.resolve(strict=True),set(a.window))
+    abbrevs = load_abbreviations(a.abbreviations) if a.abbreviations else None
+    data=output(a.run.resolve(strict=True),set(a.window),abbrevs)
     if a.reviewed: apply_review(data,load(a.reviewed))
     raw=(json.dumps(data,ensure_ascii=False,indent=2)+"\n").encode()
     require(len(raw)<=MAX,"试读包超过 8 MiB，请显式选择更少窗口")

@@ -174,14 +174,27 @@ def validate_response(obj,payload):
             check_string(x["text"],2000,"portrait text"); check_time(x["event_time"]); check_evidence(x["evidence"],rawids)
     need(len(json_bytes({"schema":SCHEMA,"reading_sha256":"0"*64,"people":people,**obj}))<=MAX_SUMMARY,"summary exceeds 4MiB limit")
     return {"episodes":len(eps),"portraits":len(portraits),"items":sum(len(p["items"]) for p in portraits)}
-def narrative_text(value,names):
+ABBREV_TOKEN = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,9}$")
+def load_abbreviations(path):
+    raw=read_json(path,64*1024)
+    need(isinstance(raw,dict) and raw,"abbreviation map needs a non-empty JSON object")
+    out={}
+    for key,value in raw.items():
+        need(isinstance(key,str) and ABBREV_TOKEN.fullmatch(key),"invalid abbreviation token")
+        need(text_valid(value,160) and not PRIVATE.search(value),"invalid abbreviation replacement")
+        need(key.lower() not in out,"duplicate abbreviation")
+        out[key.lower()]=value
+    return out
+def narrative_text(value,names,abbrevs=None):
     for pid in sorted(names,key=len,reverse=True):
         value=re.sub(r"(?<![A-Za-z0-9_])"+re.escape(pid)+r"(?![A-Za-z0-9_])",lambda m: names[pid],value)
+    for key in sorted(abbrevs or {},key=len,reverse=True):
+        value=re.sub(r"(?<![A-Za-z0-9_])"+re.escape(key)+r"(?![A-Za-z0-9_])",lambda m: abbrevs[key],value,flags=re.I)
     return value
-def humanize(obj,people):
+def humanize(obj,people,abbrevs=None):
     names={p["person_id"]:p["display_name"] for p in people}
-    return {"episodes":[{**e,"title":narrative_text(e["title"],names),"summary":narrative_text(e["summary"],names)} for e in obj["episodes"]],
-            "portraits":[{**q,"items":[{**x,"text":narrative_text(x["text"],names)} for x in q["items"]]} for q in obj["portraits"]]}
+    return {"episodes":[{**e,"title":narrative_text(e["title"],names,abbrevs),"summary":narrative_text(e["summary"],names,abbrevs)} for e in obj["episodes"]],
+            "portraits":[{**q,"items":[{**x,"text":narrative_text(x["text"],names,abbrevs)} for x in q["items"]]} for q in obj["portraits"]]}
 def import_response(a):
     run,m,p,b,payload=open_run(a.run)
     obj=read_json(a.response); stats=validate_response(obj,payload)
@@ -221,7 +234,8 @@ def export(a):
     response=read_bytes(run/"response.json"); meta=read_json(run/"response-meta.json")
     need(meta.get("response_sha256")==sha(response) and meta.get("input_sha256")==sha(b) and meta.get("prompt_sha256")==sha(p),"response freeze mismatch")
     obj=json.loads(response); validate_response(obj,payload)
-    presented=humanize(obj,payload["people"]); stats=validate_response(presented,payload)
+    abbrevs=load_abbreviations(a.abbreviations) if a.abbreviations else None
+    presented=humanize(obj,payload["people"],abbrevs); stats=validate_response(presented,payload)
     summary={"schema":SCHEMA,"reading_sha256":m["reading_sha256"],"people":payload["people"],**presented}
     serialized=json_bytes(summary); need(len(serialized)<=MAX_SUMMARY,"summary exceeds 4MiB limit")
     write_new(a.out,serialized); print(json.dumps(stats,ensure_ascii=False))
@@ -231,7 +245,7 @@ def run():
     f=sub.add_parser("prepare"); f.add_argument("--reading",required=True); f.add_argument("--identities",required=True); f.add_argument("--run",required=True); f.add_argument("--exclude-id",action="append",default=[]); f.add_argument("--redactions"); f.add_argument("--max-input-chars",type=int,default=200000); f.add_argument("--candidate-anchors",action="store_true",help="opt-in candidate evidence ID groups; no previous summaries"); f.set_defaults(func=prepare)
     f=sub.add_parser("import"); f.add_argument("--run",required=True); f.add_argument("--response",required=True); f.set_defaults(func=import_response)
     f=sub.add_parser("infer"); f.add_argument("--run",required=True); f.add_argument("--endpoint",required=True); f.add_argument("--model",required=True); f.add_argument("--key-env",default="REMEMLIFE_API_KEY"); f.add_argument("--allow-remote-text",action="store_true"); f.add_argument("--max-output",type=int,default=16384); f.add_argument("--timeout",type=int,default=600); f.set_defaults(func=infer)
-    f=sub.add_parser("export"); f.add_argument("--run",required=True); f.add_argument("--reading",required=True); f.add_argument("--out",required=True); f.set_defaults(func=export)
+    f=sub.add_parser("export"); f.add_argument("--run",required=True); f.add_argument("--reading",required=True); f.add_argument("--out",required=True); f.add_argument("--abbreviations",help="optional local JSON mapping of initials to display names"); f.set_defaults(func=export)
     a=parser.parse_args(); a.func(a)
 if __name__=="__main__":
     try: run()
