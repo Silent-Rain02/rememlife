@@ -3,3 +3,7 @@ demo/output-rules/
 output/
 *.log
 .DS_Store
+
+# Local chat-memory reading packages contain private records.
+chat-memory/
+__pycache__/
