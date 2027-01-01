@@ -21,6 +21,7 @@
   raw/*.md | *.txt          原始日记（可配 manifest.json）
   interviews/*.md           口述回忆（source: recall）
   chat/*.md                 导入的聊天记录（source: chat）
+  diary-titles.json         可选的日记概括标题投影（只读，见 DIARY_TITLES）
   rememlife-edits.json           用户编辑（不进 output-rules）
   rememlife-personas.json        画像
   rememlife.config.json    已确认人物/关系配置
