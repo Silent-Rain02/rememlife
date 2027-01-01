@@ -1,16 +1,19 @@
 ---
 name: rememlife-pet
-description: 用户主动要求制作、导入或更换 RememLife 桌宠时，使用兼容 Codex hatch-pet 的本地资源流程；不接触私人记忆。
+description: Create an optional RememLife page companion on explicit request, or package an existing Codex pet. Use only the user's pet brief and nominated files.
 ---
 
-# RememLife · 自定义桌宠
+# RememLife 桌宠
 
-先区分用户有现成 ZIP、只有 Codex 生成的目录，还是想从零制作。
+**DSH 内制作。** 用户从「设置 → 桌宠 → 在 DSH 制作」启动时，对话已经给出唯一的本机收件 ZIP 路径。这个地址仅供此作品交付，不是可扫描的目录。只有用户发送制作请求后才开始，不附带日记、聊天、设备画像或其他私人资料。
 
-- 已有 ZIP：请用户在 RememLife 的「设置目录 → 桌宠」导入；不需要重新生成、不需要上传远程服务。导入或切换新宠物后默认为关闭。用户自行选择显示大小或关闭。
-- 已有 Codex 桌宠目录：`CODEX_HOME/pets/<id>/`（未设置 CODEX_HOME 时通常为用户目录 `.codex/pets/<id>/`）。只在用户指定或明确同意时查看该宠物目录；不要扫描全部家目录。将 `pet.json` 和它的 `spritesheetPath` 指定的 PNG/WebP 原样打入一个 ZIP（归档根目录或同一层宠物文件夹）；不要把生成过程、照片、日记、配置、密钥或其他文件混入。可使用 Python 标准库 `zipfile` 或系统压缩工具。ZIP 和单张图均不超过 8 MiB。
-- 从零制作：随 RememLife 源码提供 OpenAI 公开 Apache-2.0 `skills/hatch-pet/`，包含官方制作指引、脚本和许可。若在 Codex 宿主，使用其已安装的 `hatch-pet` 和 `imagegen`；若未安装，可在用户明确要求下，将随包官方 skill 目录复制到 Codex 的 skills 目录，注意不要覆盖已有更新版本。如果 DSH 本身没有合适图像生成工具，说明限制并交给 Codex 生成，而非假装支持或让路由自动使用私人记忆。制作只使用用户指定的形象和参考图，遵循原 skill 的视觉验收流程。完成后按上一条打包。
+1. 如果形象不明确，问一个问题：“你想让什么样的小家伙待在页面里？” 已给出形象就直接沿用。只使用本次提供的描述或参考图。先确认当前 DSH 会话确有图像生成能力、可访问本地脚本与收件位置；若图像服务会外发参考图或产生额外费用，先说明并征求同意。缺少能力时明确指出，改走下文 ZIP 路线，不自动安装、切换供应商或伪造图集。
+2. 加载随插件注册的 **hatch-pet**。它的 resourceBase 是随包官方目录；将它当作 SKILL_DIR，使用其中的 scripts/ 与 references/。如果存在同名覆盖版本，可以从本适配 skill 的 resourceBase 的同级 hatch-pet/ 定位固定随包版本。按原版流程完成形象、动作行、接触表预览、逐行动作和透明度验收。不要用程序画图代替官方流程要求的图像生成，不要将 QA 材料带入成品。临时制作目录属于此次工作，不要写到个人档案或收件目录。将该任务的 CODEX_HOME 指向隔离的制作目录，避免安装到真实 Codex 宠物库；不要删除工具保存在共享目录的原始图像。
+3. 用本适配 skill 的脚本从**这一只**合格成品打包；使用参数列表传入实际路径，示意如下（把两处资源目录替换为本宿主提供的真实路径）：
+   ```text
+   python "<rememlife-pet resourceBase>/scripts/pack_pet.py" --pet-dir "<这次输出的单只宠物目录>" --output "<用户草稿里的完整 ZIP 收件路径>"
+   ```
+   脚本仅打包 pet.json 与它指定的图集，不扫描其他目录；目标已存在时不覆盖。只有脚本确实成功后才能告诉用户：“回到 RememLife → 设置 → 桌宠，点接收成品。” 若制作机器与 DSH 宿主不共享文件系统，把 ZIP 交给用户在设置中手动选取，不宣称已送达。**接收只加入宠物库**；是否启用或换下当前桌宠由用户自己选。
+4. 已有 Codex ZIP：直接使用「设置 → 桌宠 → 导入并显示」，不需要模型。只有宠物目录时，请用户指定它，然后按步骤 3 打包到其指定的空闲 ZIP 位置。无需扫描 CODEX_HOME，不应用任何档案内容。
 
-资源约定：`pet.json` 的字段为 `id`、`displayName`、`description`、`spritesheetPath`。支持 192×208 单格的 8 列、9 行（1536×1872）或 11 行（1536×2288）透明 PNG/WebP。只从包内读取指定的图片；拒绝脚本、链接和危险路径。用户可以直接导入，无需模型读取 ZIP。浏览器中的展示模式和宠物选择只作用于个人页面，宠物不是品牌图标，不读取档案、不发送提示、不模拟情绪分析、不自动联网。
-
-上游公开规范：https://github.com/openai/skills/blob/main/skills/.curated/hatch-pet/references/codex-pet-contract.md
+固定格式：pet.json 的 id、displayName、description、spritesheetPath 与同目录静态 PNG/WebP；192×208 单格，8 列、9 或 11 行；ZIP/图集各不超过 8 MiB。外观制作规范见随包 hatch-pet/references/codex-pet-contract.md。
